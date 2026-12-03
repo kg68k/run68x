@@ -21,7 +21,7 @@
 #include "mem.h"
 #include "run68.h"
 
-static void fill_space(char *str, unsigned int n) {
+static void fill_space(char* str, unsigned int n) {
   unsigned int i;
   if (strlen(str) >= n) return;
   for (i = strlen(str); i < n; i++) {
@@ -58,7 +58,7 @@ static ULong peekL(ULong adr) {
      bool   falseならエラー。エラー時もnext_addrは有効。
 */
 static bool effective_address(Long addr, short mode, short reg, char size,
-                              char *str, Long *next_addr) {
+                              char* str, Long* next_addr) {
   short ext;
   ULong imm;
 
@@ -148,8 +148,8 @@ ErrorReturn:
 }
 
 /* MOVEP命令 */
-static bool disa0_movep(Long addr, UWord code, Long *next_addr,
-                        char *mnemonic) {
+static bool disa0_movep(Long addr, UWord code, Long* next_addr,
+                        char* mnemonic) {
   strcat(mnemonic, "movep");
   switch ((code & 0x1c0) >> 6) {
     default:
@@ -162,7 +162,7 @@ static bool disa0_movep(Long addr, UWord code, Long *next_addr,
       strcat(mnemonic, ".l");
     L4:
       fill_space(mnemonic, 8);
-      char *p = mnemonic + strlen(mnemonic);
+      char* p = mnemonic + strlen(mnemonic);
       sprintf(p, "%d(a%1d),d%1d", extl(peekW(addr + 2)), code & 0x07,
               (code & 0x0e00) >> 9);
       *next_addr = addr + 4;
@@ -183,8 +183,8 @@ static bool disa0_movep(Long addr, UWord code, Long *next_addr,
   return false;
 }
 
-static char *disa0(Long addr, UWord code, Long *next_addr, char *mnemonic) {
-  char *p;
+static char* disa0(Long addr, UWord code, Long* next_addr, char* mnemonic) {
+  char* p;
   ULong d1;
   char size = '?';
 
@@ -342,7 +342,7 @@ ErrorReturn:
   return NULL;
 }
 
-static char *disa1_2_3(Long addr, UWord code, Long *next_addr, char *mnemonic) {
+static char* disa1_2_3(Long addr, UWord code, Long* next_addr, char* mnemonic) {
   char dstr[64], sstr[64];
   bool b;
   char size = ' ';
@@ -390,7 +390,7 @@ ErrorReturn:
   return NULL;
 }
 
-static char *disa4(Long addr, UWord code, Long *next_addr, char *mnemonic) {
+static char* disa4(Long addr, UWord code, Long* next_addr, char* mnemonic) {
   char reg[10], *p, size;
   bool b;
   short stat, dstat;
@@ -427,6 +427,10 @@ static char *disa4(Long addr, UWord code, Long *next_addr, char *mnemonic) {
   }
   /* 次に、13ビット固定の命令を処理する */
   switch (code & 0xfff8) {
+    case 0x4808:
+      sprintf(mnemonic, "link.l  a%1d,#%d", code & 0x7, peekL(addr + 2));
+      *next_addr += 4;
+      goto EndOfFunc;
     case 0x4840:
       sprintf(mnemonic, "swap    d%1d", code & 0x7);
       goto EndOfFunc;
@@ -482,7 +486,7 @@ static char *disa4(Long addr, UWord code, Long *next_addr, char *mnemonic) {
       goto EndOfFunc;
     case 0x4800:
       strcat(mnemonic, "nbcd    ");
-      size = 'l';
+      size = 'b';
       goto AddEA;
     case 0x4840:
       strcat(mnemonic, "pea.l   ");
@@ -735,9 +739,9 @@ ErrorReturn:
   return NULL;
 }
 
-static char *disa5(Long addr, UWord code, Long *next_addr, char *mnemonic) {
+static char* disa5(Long addr, UWord code, Long* next_addr, char* mnemonic) {
   char size = ' ';
-  char *p;
+  char* p;
   bool b;
 
   if ((code & 0xf8) == 0xc8) {
@@ -844,9 +848,9 @@ ErrorReturn:
   return NULL;
 }
 
-static char *disa6(Long addr, UWord code, Long *next_addr, char *mnemonic) {
+static char* disa6(Long addr, UWord code, Long* next_addr, char* mnemonic) {
   Long jaddr;
-  char *p;
+  char* p;
 
   switch (code & 0xf00) {
     case 0x000:
@@ -917,7 +921,7 @@ ErrorReturn:
   return NULL;
 }
 
-static char *disa7(Long addr, UWord code, Long *next_addr, char *mnemonic) {
+static char* disa7(Long addr, UWord code, Long* next_addr, char* mnemonic) {
   if (code & 0x0100) {
     *next_addr = addr;
     return NULL;
@@ -928,7 +932,7 @@ static char *disa7(Long addr, UWord code, Long *next_addr, char *mnemonic) {
   return mnemonic;
 }
 
-static char *disa8(Long addr, UWord code, Long *next_addr, char *mnemonic) {
+static char* disa8(Long addr, UWord code, Long* next_addr, char* mnemonic) {
   bool b;
   char *p, size = ' ';
   char ea[64];
@@ -1013,7 +1017,7 @@ ErrorReturn:
   return NULL;
 }
 
-static char *disa9_d(Long addr, UWord code, Long *next_addr, char *mnemonic) {
+static char* disa9_d(Long addr, UWord code, Long* next_addr, char* mnemonic) {
   bool b;
   char *p, size, reg = 'd';
 
@@ -1113,9 +1117,9 @@ ErrorReturn:
   return NULL;
 }
 
-static char *disab(Long addr, UWord code, Long *next_addr, char *mnemonic) {
+static char* disab(Long addr, UWord code, Long* next_addr, char* mnemonic) {
   char size, reg = 'd';
-  char *p;
+  char* p;
   bool b;
 
   if ((code & 0xf138) == 0xb108 && ((code & 0xc0) >> 6) <= 2) {
@@ -1191,9 +1195,9 @@ ErrorReturn:
   return NULL;
 }
 
-static char *disac(Long addr, UWord code, Long *next_addr, char *mnemonic) {
+static char* disac(Long addr, UWord code, Long* next_addr, char* mnemonic) {
   char size;
-  char *p;
+  char* p;
   bool b;
 
   /* まず、10ビット固定の命令を処理する */
@@ -1276,9 +1280,9 @@ ErrorReturn:
   return NULL;
 }
 
-static char *disae(Long addr, UWord code, Long *next_addr, char *mnemonic) {
+static char* disae(Long addr, UWord code, Long* next_addr, char* mnemonic) {
   char size, dir, count[10];
-  char *p;
+  char* p;
   bool b;
 
   if (code & 0x0100) {
@@ -1373,7 +1377,7 @@ ErrorReturn:
      Long *next_addr <out> 次の命令のアドレス
    戻り値：
 */
-char *disassemble(Long addr, Long *next_addr) {
+char* disassemble(Long addr, Long* next_addr) {
   static char mnemonic[128], *ptr;
 
   ptr = NULL;
