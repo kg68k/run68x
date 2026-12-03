@@ -911,20 +911,23 @@ static bool Nbcd(char code2) {
   int mode = (code2 >> 3) & 7;
   int reg = code2 & 7;
 
-  if (mode == EA_AD) return IllegalInstruction();  // NBCD.B Anは不可
+  // NBCD.B Anは存在しない
+  // (M68020以上ではここにLINK.Lが割り当てられている)
+  if (mode == EA_AD) return IllegalInstruction();
 
   Long val = 0;
 
-  // NBCD.B
-  // (An)+は(An)としてメモリの値を読み込む(書き込み時にインクリメントする)
+  // NBCD.B (An)+は(An)としてメモリの値を読み込む
+  // (書き込み時にインクリメントする)
   int readMode = (mode == EA_AIPI) ? EA_AI : mode;
-  if (get_data_at_ea(EA_All, readMode, reg, S_BYTE, &val)) return true;
+  if (get_data_at_ea(EA_VariableData, readMode, reg, S_BYTE, &val)) return true;
 
   Long result = SubBcd(0, val);
 
   // NBCD.B -(An)は(An)としてメモリに値を書き込む(読み込み時にデクリメント済み)
   int writeMode = (mode == EA_AIPD) ? EA_AI : mode;
-  if (set_data_at_ea(EA_All, writeMode, reg, S_BYTE, result)) return true;
+  if (set_data_at_ea(EA_VariableData, writeMode, reg, S_BYTE, result))
+    return true;
 
   return false;
 }
@@ -972,19 +975,10 @@ bool line4(char* pc_ptr) {
           return (Swap(code2));
         else
           return (Pea(code2));
-      } else {
-        if ((code2 & 0xC0) == 0) {
-          if (((code2 & 0x38) >> 3) == 0x01) {
-            /* link.l am,$12345678 等 未実装 */
-            ;
-          } else {
-            /* nbcd */
-            return (Nbcd(code2));
-          }
-        }
-        if ((code2 & 0x38) == 0) return (Ext(code2));
-        if ((code2 & 0x80) != 0) return (Movem_f(code2));
       }
+      if ((code2 & 0xC0) == 0) return Nbcd(code2);
+      if ((code2 & 0x38) == 0) return Ext(code2);
+      if ((code2 & 0x80) != 0) return Movem_f(code2);
       break;
     case 0x4A: /* tas / tst */
       if ((code2 & 0xC0) == 0xC0)
