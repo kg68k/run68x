@@ -71,58 +71,20 @@ static bool Cmp(char code1, char code2) {
          false = 実行継続
 */
 static bool Cmpa(char code1, char code2) {
-  char size;
-  char mode;
-  char src_reg;
   Long src_data;
-  Long old;
-  Long ans;
-  Long dest_data;
-#ifdef TEST_CCR
-  short before;
-#endif
-#ifdef TRACE
-  Long save_pc = pc;
-#endif
-
-  if ((code1 & 0x01) == 0)
-    size = S_WORD;
-  else
-    size = S_LONG;
-  mode = ((code2 & 0x38) >> 3);
-  src_reg = (code2 & 0x07);
+  int size = (code1 & 0x01) ? S_LONG : S_WORD;
+  int mode = (code2 & 0x38) >> 3;
+  int src_reg = (code2 & 0x07);
   int dst_reg = ((code1 & 0x0E) >> 1);
 
   /* ソースのアドレッシングモードに応じた処理 */
-  if (size == S_BYTE) return IllegalInstruction();  // CMP.B <ea>,Anは不可
   if (get_data_at_ea(EA_All, mode, src_reg, size, &src_data)) return true;
-
-  /* ディスティネーションのアドレッシングモードに応じた処理 */
-  if (get_data_at_ea(EA_All, EA_AD, dst_reg, size, &dest_data)) {
-    return true;
-  }
-
-  if (size == S_WORD) {
-    if ((src_data & 0x8000) != 0) src_data |= 0xFFFF0000;
-  }
-
-#ifdef TRACE
-  printf("trace: cmpa.%c   src=%d PC=%06lX\n", size_char[size], src_data,
-         save_pc);
-#endif
-
-#ifdef TEST_CCR
-  before = sr & 0x1f;
-#endif
-  old = ra[dst_reg];
-  ans = old - src_data;
+  if (size == S_WORD) src_data = extl(src_data);
 
   /* フラグの変化 */
-  cmp_conditions(src_data, old, ans, size);
-
-#ifdef TEST_CCR
-  check("cmpa", src_data, dest_data, ans, size, before);
-#endif
+  ULong old = ra[dst_reg];
+  ULong ans = old - (ULong)src_data;
+  cmp_conditions(src_data, old, ans, S_LONG);
 
   return false;
 }
@@ -229,7 +191,7 @@ static bool Eor(char code1, char code2) {
  戻り値： true = 実行終了
          false = 実行継続
 */
-bool lineb(char *pc_ptr) {
+bool lineb(char* pc_ptr) {
   char code1, code2;
 
   code1 = *(pc_ptr++);
