@@ -21,6 +21,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 
+#include "operate.h"
 #include "run68.h"
 
 // シフト、ローテート命令のシフト回数を得る
@@ -39,14 +40,10 @@ static unsigned int getShiftCount(char code1, char code2) {
          false = 実行継続
 */
 static bool Asl(char code1, char code2) {
-  char size;
-  ULong top;
   ULong mask;
-  ULong src;
-  ULong flag;
 
   unsigned int cnt = getShiftCount(code1, code2);
-  size = ((code2 >> 6) & 0x03);
+  char size = ((code2 >> 6) & 0x03);
   switch (size) {
     case S_BYTE:
       mask = 0x80;
@@ -59,9 +56,9 @@ static bool Asl(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  src = rd[reg];
-  top = (src & mask);
-  flag = top;
+  ULong src = rd[reg];
+  ULong top = (src & mask);
+  ULong flag = top;
 
   CCR_C_OFF();
   CCR_V_OFF();
@@ -75,20 +72,8 @@ static bool Asl(char code1, char code2) {
     top = (src & mask);
     if (top != flag) CCR_V_ON();
   }
-
-  switch (size) {
-    case S_BYTE:
-      src &= 0xFF;
-      rd[reg] = ((rd[reg] & 0xFFFFFF00) | src);
-      break;
-    case S_WORD:
-      src &= 0xFFFF;
-      rd[reg] = ((rd[reg] & 0xFFFF0000) | src);
-      break;
-    default: /* S_LONG */
-      rd[reg] = src;
-      break;
-  }
+  src &= mask | (mask - 1);
+  SetDreg(reg, src, size);
 
   /* CCRセット */
   if ((src & mask) != 0) {
@@ -172,14 +157,10 @@ static bool Asl2(char code2) {
          false = 実行継続
 */
 static bool Asr(char code1, char code2) {
-  char size;
-  char btm;
   ULong mask;
-  ULong src;
-  ULong flag;
 
   unsigned int cnt = getShiftCount(code1, code2);
-  size = ((code2 >> 6) & 0x03);
+  char size = ((code2 >> 6) & 0x03);
   switch (size) {
     case S_BYTE:
       mask = 0x80;
@@ -192,20 +173,12 @@ static bool Asr(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  src = rd[reg];
-  flag = (src & mask);
-  switch (size) {
-    case S_BYTE:
-      src &= 0xFF;
-      break;
-    case S_WORD:
-      src &= 0xFFFF;
-      break;
-  }
+  ULong src = rd[reg] & (mask | (mask - 1));
+  ULong flag = (src & mask);
 
   CCR_C_OFF();
   for (; cnt > 0; cnt--) {
-    btm = (char)(src & 0x01);
+    int btm = src & 0x01;
     src >>= 1;
     if (btm != 0) {
       CCR_X_C_ON();
@@ -214,18 +187,7 @@ static bool Asr(char code1, char code2) {
     }
     src |= flag;
   }
-
-  switch (size) {
-    case S_BYTE:
-      rd[reg] = ((rd[reg] & 0xFFFFFF00) | src);
-      break;
-    case S_WORD:
-      rd[reg] = ((rd[reg] & 0xFFFF0000) | src);
-      break;
-    default: /* S_LONG */
-      rd[reg] = src;
-      break;
-  }
+  SetDreg(reg, src, size);
 
   /* CCRセット */
   CCR_V_OFF();
@@ -309,12 +271,10 @@ static bool Asr2(char code2) {
          false = 実行継続
 */
 static bool Lsl(char code1, char code2) {
-  char size;
   ULong mask;
-  ULong src;
 
   unsigned int cnt = getShiftCount(code1, code2);
-  size = ((code2 >> 6) & 0x03);
+  char size = ((code2 >> 6) & 0x03);
   switch (size) {
     case S_BYTE:
       mask = 0x80;
@@ -327,7 +287,7 @@ static bool Lsl(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  src = rd[reg];
+  ULong src = rd[reg];
 
   CCR_C_OFF();
   for (; cnt > 0; cnt--) {
@@ -338,20 +298,8 @@ static bool Lsl(char code1, char code2) {
     }
     src <<= 1;
   }
-
-  switch (size) {
-    case S_BYTE:
-      src &= 0xFF;
-      rd[reg] = ((rd[reg] & 0xFFFFFF00) | src);
-      break;
-    case S_WORD:
-      src &= 0xFFFF;
-      rd[reg] = ((rd[reg] & 0xFFFF0000) | src);
-      break;
-    default: /* S_LONG */
-      rd[reg] = src;
-      break;
-  }
+  src &= mask | (mask - 1);
+  SetDreg(reg, src, size);
 
   /* CCRセット */
   CCR_V_OFF();
@@ -428,12 +376,10 @@ static bool Lsl2(char code2) {
          false = 実行継続
 */
 static bool Lsr(char code1, char code2) {
-  char size;
   ULong mask;
-  ULong src;
 
   unsigned int cnt = getShiftCount(code1, code2);
-  size = ((code2 >> 6) & 0x03);
+  char size = ((code2 >> 6) & 0x03);
   switch (size) {
     case S_BYTE:
       mask = 0x80;
@@ -446,15 +392,7 @@ static bool Lsr(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  src = rd[reg];
-  switch (size) {
-    case S_BYTE:
-      src &= 0xFF;
-      break;
-    case S_WORD:
-      src &= 0xFFFF;
-      break;
-  }
+  ULong src = rd[reg] & (mask | (mask - 1));
 
   CCR_C_OFF();
   for (; cnt > 0; cnt--) {
@@ -465,18 +403,7 @@ static bool Lsr(char code1, char code2) {
     }
     src >>= 1;
   }
-
-  switch (size) {
-    case S_BYTE:
-      rd[reg] = ((rd[reg] & 0xFFFFFF00) | src);
-      break;
-    case S_WORD:
-      rd[reg] = ((rd[reg] & 0xFFFF0000) | src);
-      break;
-    default: /* S_LONG */
-      rd[reg] = src;
-      break;
-  }
+  SetDreg(reg, src, size);
 
   /* CCRセット */
   CCR_V_OFF();
@@ -553,13 +480,10 @@ static bool Lsr2(char code2) {
          false = 実行継続
 */
 static bool Rol(char code1, char code2) {
-  char size;
-  ULong top;
   ULong mask;
-  ULong src;
 
   unsigned int cnt = getShiftCount(code1, code2);
-  size = ((code2 >> 6) & 0x03);
+  char size = ((code2 >> 6) & 0x03);
   switch (size) {
     case S_BYTE:
       mask = 0x80;
@@ -572,11 +496,11 @@ static bool Rol(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  src = rd[reg];
+  ULong src = rd[reg];
 
   CCR_C_OFF();
   for (; cnt > 0; cnt--) {
-    top = (src & mask);
+    ULong top = (src & mask);
     src <<= 1;
     if (top != 0) {
       CCR_C_ON();
@@ -585,20 +509,8 @@ static bool Rol(char code1, char code2) {
       CCR_C_OFF();
     }
   }
-
-  switch (size) {
-    case S_BYTE:
-      src &= 0xFF;
-      rd[reg] = ((rd[reg] & 0xFFFFFF00) | src);
-      break;
-    case S_WORD:
-      src &= 0xFFFF;
-      rd[reg] = ((rd[reg] & 0xFFFF0000) | src);
-      break;
-    default: /* S_LONG */
-      rd[reg] = src;
-      break;
-  }
+  src &= mask | (mask - 1);
+  SetDreg(reg, src, size);
 
   /* CCRセット */
   CCR_V_OFF();
@@ -679,13 +591,10 @@ static bool Rol2(char code2) {
          false = 実行継続
 */
 static bool Roxl(char code1, char code2) {
-  char size;
-  ULong top;
   ULong mask;
-  ULong src;
 
   unsigned int cnt = getShiftCount(code1, code2);
-  size = ((code2 >> 6) & 0x03);
+  char size = ((code2 >> 6) & 0x03);
   switch (size) {
     case S_BYTE:
       mask = 0x80;
@@ -698,14 +607,14 @@ static bool Roxl(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  src = rd[reg];
+  ULong src = rd[reg];
 
   if (CCR_X_REF() != 0)
     CCR_C_ON();
   else
     CCR_C_OFF();
   for (; cnt > 0; cnt--) {
-    top = (src & mask);
+    ULong top = (src & mask);
     src <<= 1;
     if (CCR_X_REF() != 0) src |= 0x01;
     if (top != 0) {
@@ -714,20 +623,8 @@ static bool Roxl(char code1, char code2) {
       CCR_X_C_OFF();
     }
   }
-
-  switch (size) {
-    case S_BYTE:
-      src &= 0xFF;
-      rd[reg] = ((rd[reg] & 0xFFFFFF00) | src);
-      break;
-    case S_WORD:
-      src &= 0xFFFF;
-      rd[reg] = ((rd[reg] & 0xFFFF0000) | src);
-      break;
-    default: /* S_LONG */
-      rd[reg] = src;
-      break;
-  }
+  src &= mask | (mask - 1);
+  SetDreg(reg, src, size);
 
   /* CCRセット */
   CCR_V_OFF();
@@ -814,13 +711,10 @@ static bool Roxl2(char code2) {
          false = 実行継続
 */
 static bool Ror(char code1, char code2) {
-  char size;
-  char btm;
   ULong mask;
-  ULong src;
 
   unsigned int cnt = getShiftCount(code1, code2);
-  size = ((code2 >> 6) & 0x03);
+  char size = ((code2 >> 6) & 0x03);
   switch (size) {
     case S_BYTE:
       mask = 0x80;
@@ -833,19 +727,11 @@ static bool Ror(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  src = rd[reg];
-  switch (size) {
-    case S_BYTE:
-      src &= 0xFF;
-      break;
-    case S_WORD:
-      src &= 0xFFFF;
-      break;
-  }
+  ULong src = rd[reg] & (mask | (mask - 1));
 
   CCR_C_OFF();
   for (; cnt > 0; cnt--) {
-    btm = (char)(src & 0x01);
+    int btm = src & 0x01;
     src >>= 1;
     if (btm != 0) {
       CCR_C_ON();
@@ -854,18 +740,7 @@ static bool Ror(char code1, char code2) {
       CCR_C_OFF();
     }
   }
-
-  switch (size) {
-    case S_BYTE:
-      rd[reg] = ((rd[reg] & 0xFFFFFF00) | src);
-      break;
-    case S_WORD:
-      rd[reg] = ((rd[reg] & 0xFFFF0000) | src);
-      break;
-    default: /* S_LONG */
-      rd[reg] = src;
-      break;
-  }
+  SetDreg(reg, src, size);
 
   /* CCRセット */
   CCR_V_OFF();
@@ -946,13 +821,10 @@ static bool Ror2(char code2) {
          false = 実行継続
 */
 static bool Roxr(char code1, char code2) {
-  char size;
-  char btm;
   ULong mask;
-  ULong src;
 
   unsigned int cnt = getShiftCount(code1, code2);
-  size = ((code2 >> 6) & 0x03);
+  char size = ((code2 >> 6) & 0x03);
   switch (size) {
     case S_BYTE:
       mask = 0x80;
@@ -965,22 +837,14 @@ static bool Roxr(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  src = rd[reg];
-  switch (size) {
-    case S_BYTE:
-      src &= 0xFF;
-      break;
-    case S_WORD:
-      src &= 0xFFFF;
-      break;
-  }
+  ULong src = rd[reg] & (mask | (mask - 1));
 
   if (CCR_X_REF() != 0)
     CCR_C_ON();
   else
     CCR_C_OFF();
   for (; cnt > 0; cnt--) {
-    btm = (char)(src & 0x01);
+    int btm = src & 0x01;
     src >>= 1;
     if (CCR_X_REF() != 0) src |= mask;
     if (btm != 0) {
@@ -989,18 +853,7 @@ static bool Roxr(char code1, char code2) {
       CCR_X_C_OFF();
     }
   }
-
-  switch (size) {
-    case S_BYTE:
-      rd[reg] = ((rd[reg] & 0xFFFFFF00) | src);
-      break;
-    case S_WORD:
-      rd[reg] = ((rd[reg] & 0xFFFF0000) | src);
-      break;
-    default: /* S_LONG */
-      rd[reg] = src;
-      break;
-  }
+  SetDreg(reg, src, size);
 
   /* CCRセット */
   CCR_V_OFF();
@@ -1157,4 +1010,3 @@ bool linee(char* pc_ptr) {
 
   return IllegalInstruction();
 }
-

@@ -927,27 +927,19 @@ static bool Movep_f(char code1, char code2) {
          false = 実行継続
 */
 static bool Movep_t(char code1, char code2) {
-  int d_reg;
-  int a_reg;
-  ULong data;
-
-  d_reg = ((code1 >> 1) & 0x07);
-  a_reg = (code2 & 0x07);
+  int d_reg = ((code1 >> 1) & 0x07);
+  int a_reg = (code2 & 0x07);
   Long adr = ra[a_reg] + extl(imi_get_word());
 
-  data = mem_get(adr, S_BYTE);
+  ULong data = mem_get(adr, S_BYTE);
   data = ((data << 8) | (mem_get(adr + 2, S_BYTE) & 0xFF));
   if ((code2 & 0x40) != 0) { /* LONG */
     data = ((data << 8) | (mem_get(adr + 4, S_BYTE) & 0xFF));
     data = ((data << 8) | (mem_get(adr + 6, S_BYTE) & 0xFF));
     rd[d_reg] = data;
   } else {
-    rd[d_reg] = ((rd[d_reg] & 0xFFFF0000) | (data & 0xFFFF));
+    SetDreg(d_reg, data, S_WORD);
   }
-
-#ifdef TRACE
-  printf("trace: movep_t  PC=%06lX\n", pc - 2);
-#endif
 
   return false;
 }
@@ -957,7 +949,7 @@ static bool Movep_t(char code1, char code2) {
  戻り値： true = 実行終了
          false = 実行継続
 */
-bool line0(char *pc_ptr) {
+bool line0(char* pc_ptr) {
   char code1, code2;
 
   code1 = *(pc_ptr++);
@@ -1023,4 +1015,3 @@ bool line0(char *pc_ptr) {
 
   return IllegalInstruction();
 }
-
