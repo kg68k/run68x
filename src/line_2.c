@@ -28,7 +28,7 @@
  戻り値： true = 実行終了
          false = 実行継続
 */
-bool line2(char *pc_ptr) {
+bool line2(char* pc_ptr) {
   char src_mode;
   char dst_mode;
   char src_reg;
@@ -70,11 +70,7 @@ bool line2(char *pc_ptr) {
     if (size == S_BYTE) return IllegalInstruction();  // MOVEA.B <ea>,Anは不可
 
     if (size == S_WORD) {
-      if (src_data & 0x8000) {
-        src_data |= 0xffff0000;
-      } else {
-        src_data &= 0x0000ffff;
-      }
+      src_data = extl((Word)src_data);
       size = S_LONG;
     }
   }
@@ -93,4 +89,3 @@ bool line2(char *pc_ptr) {
 
   return false;
 }
-
