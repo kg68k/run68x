@@ -45,13 +45,7 @@ static bool Adda(char code1, char code2) {
   if (size == S_BYTE) return IllegalInstruction();  // ADDA.B <ea>,Anは不可
   if (get_data_at_ea(EA_All, mode, src_reg, size, &src_data)) return true;
 
-  if (size == S_WORD) {
-    if ((src_data & 0x8000) != 0) {
-      src_data |= 0xFFFF0000;
-    } else {
-      src_data &= 0x0000FFFF;
-    }
-  }
+  if (size == S_WORD) src_data = extl((Word)src_data);
 
   ra[dst_reg] += src_data;
 
@@ -202,7 +196,7 @@ static bool Add2(char code1, char code2) {
  戻り値： true = 実行終了
          false = 実行継続
 */
-bool lined(char *pc_ptr) {
+bool lined(char* pc_ptr) {
   char code1 = *(pc_ptr++);
   char code2 = *pc_ptr;
   pc += 2;
@@ -218,4 +212,3 @@ bool lined(char *pc_ptr) {
 
   return Add2(code1, code2);
 }
-

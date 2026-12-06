@@ -562,32 +562,17 @@ static bool Clr(char code) {
          false = 実行継続
 */
 static bool Ext(char code) {
-  char size;
-
   int reg = (code & 0x07);
-  if ((code & 0x40) != 0)
-    size = S_LONG;
-  else
-    size = S_WORD;
+  char size = (code & 0x40) ? S_LONG : S_WORD;
 
   if (size == S_WORD) {
-    if ((rd[reg] & 0x80) != 0)
-      rd[reg] |= 0xFF00;
-    else
-      rd[reg] &= 0xFFFF00FF;
+    SetDreg(reg, extw((Byte)rd[reg]), size);
   } else {
-    if ((rd[reg] & 0x8000) != 0)
-      rd[reg] |= 0xFFFF0000;
-    else
-      rd[reg] &= 0x0000FFFF;
+    SetDreg(reg, extl((Word)rd[reg]), size);
   }
 
   /* フラグの変化 */
   general_conditions(rd[reg], size);
-
-#ifdef TRACE
-  printf("trace: ext.%c    PC=%06lX\n", size_char[size], pc);
-#endif
 
   return false;
 }
@@ -1012,4 +997,3 @@ bool line4(char* pc_ptr) {
 
   return IllegalInstruction();
 }
-
