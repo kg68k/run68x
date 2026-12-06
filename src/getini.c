@@ -26,18 +26,18 @@
 #include "run68.h"
 
 /* 文字列末尾の CR LF を \0 で上書きすることで除去 */
-static void chomp(char *buf) {
+static void chomp(char* buf) {
   while (strlen(buf) != 0 &&
          (buf[strlen(buf) - 1] == '\r' || buf[strlen(buf) - 1] == '\n')) {
     buf[strlen(buf) - 1] = '\0';
   }
 }
 
-void read_ini(char *path) {
+void read_ini(char* path) {
   char dir[1024] = {0};
   char buf[1024] = {0};
-  FILE *fp;
-  char *p;
+  FILE* fp;
+  char* p;
 
   /* INIファイルのフルパス名を得る。*/
   /* まずはファイル名を取得する。*/
@@ -91,19 +91,21 @@ void read_ini(char *path) {
 }
 
 /* run68.iniファイルから環境変数の初期値を取得する。*/
-void readenv_from_ini(char *path, ULong envbuf) {
+void readenv_from_ini(char* path, ULong envbuf) {
   char buf[1024];
-  FILE *fp;
-  int len;
+  FILE* fp;
   int env_len = 0; /* 環境の長さ */
   const int envSize = ReadULongSuper(envbuf);
 
   /* INIファイルの名前(パス含む)を得る */
   strcpy(buf, path);
-  if ((len = strlen(buf)) < 4) return;
-  buf[len - 3] = 'i';
-  buf[len - 2] = 'n';
-  buf[len - 1] = 'i';
+  {
+    int len = strlen(buf);
+    if (len < 4) return;
+    buf[len - 3] = 'i';
+    buf[len - 2] = 'n';
+    buf[len - 1] = 'i';
+  }
   if ((fp = fopen(buf, "r")) == NULL) return;
 
   /* 内容を調べる */
@@ -138,4 +140,3 @@ void readenv_from_ini(char *path, ULong envbuf) {
 
   fclose(fp);
 }
-

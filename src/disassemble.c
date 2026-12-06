@@ -937,7 +937,7 @@ static char* disa7(Long addr, UWord code, Long* next_addr, char* mnemonic) {
 
 static char* disa8(Long addr, UWord code, Long* next_addr, char* mnemonic) {
   bool b;
-  char *p, size = ' ';
+  char* p;
   char ea[64];
 
   if ((code & 0x1f0) == 0x100) {
@@ -959,8 +959,7 @@ static char* disa8(Long addr, UWord code, Long* next_addr, char* mnemonic) {
     /* DIVU */
     strcat(mnemonic, "divu");
   L0:
-    size = 'w';
-    b = effective_address(addr + 2, (code & 0x38) >> 3, code & 0x7, size, ea,
+    b = effective_address(addr + 2, (code & 0x38) >> 3, code & 0x7, 'w', ea,
                           &addr);
     if (!b) goto ErrorReturn;
     fill_space(mnemonic, 8);
@@ -1002,7 +1001,7 @@ static char* disa8(Long addr, UWord code, Long* next_addr, char* mnemonic) {
         size = 'l';
         strcat(mnemonic, "or.l");
       L2:
-        b = effective_address(addr, (code & 0x38) >> 3, code & 0x7, ' ', ea,
+        b = effective_address(addr, (code & 0x38) >> 3, code & 0x7, size, ea,
                               &addr);
         if (!b) goto ErrorReturn;
         fill_space(mnemonic, 8);
@@ -1442,4 +1441,3 @@ char* disassemble(Long addr, Long* next_addr) {
   }
   return ptr;
 }
-
