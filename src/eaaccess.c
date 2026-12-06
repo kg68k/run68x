@@ -88,7 +88,7 @@ static Long idx_get(void) {
  *   false: 正常
  *
  */
-bool get_ea(Long save_pc, int AceptAdrMode, int mode, int reg, Long *data) {
+bool get_ea(Long save_pc, int AceptAdrMode, int mode, int reg, Long* data) {
   /* 操作しやすいようにモードを統合 */
   int gmode = (mode < 7) ? mode : (7 + reg); /* gmode = 0-11 */
 
@@ -144,7 +144,7 @@ bool get_ea(Long save_pc, int AceptAdrMode, int mode, int reg, Long *data) {
  *   false: 正常
  *
  */
-bool get_data_at_ea(int AceptAdrMode, int mode, int reg, int size, Long *data) {
+bool get_data_at_ea(int AceptAdrMode, int mode, int reg, int size, Long* data) {
   Long save_pc = pc;
 
   /* 操作しやすいようにモードを統合 */
@@ -255,17 +255,7 @@ bool set_data_at_ea(int AceptAdrMode, int mode, int reg, int size, Long data) {
   /* ディスティネーションのアドレッシングモードに応じた処理 */
   switch (gmode) {
     case EA_DD:
-      switch (size) {
-        case S_BYTE:
-          rd[reg] = (rd[reg] & 0xFFFFFF00) | (data & 0xFF);
-          break;
-        case S_WORD:
-          rd[reg] = (rd[reg] & 0xFFFF0000) | (data & 0xFFFF);
-          break;
-        case S_LONG:
-          rd[reg] = data;
-          break;
-      }
+      SetDreg(reg, data, size);
       break;
     case EA_AD:
       switch (size) {
@@ -336,10 +326,9 @@ bool set_data_at_ea(int AceptAdrMode, int mode, int reg, int size, Long data) {
  *
  */
 bool get_data_at_ea_noinc(int AceptAdrMode, int mode, int reg, int size,
-                          Long *data) {
+                          Long* data) {
   Long save_pc = pc;
   bool retcode = get_data_at_ea(AceptAdrMode, mode, reg, size, data);
   pc = save_pc;
   return retcode;
 }
-

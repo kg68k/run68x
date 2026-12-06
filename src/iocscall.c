@@ -177,15 +177,15 @@ bool iocs_call() {
       break;
     case 0x21: /* B_PRINT */
     {
-      char *p = GetStringSuper(ra[1]);
+      char* p = GetStringSuper(ra[1]);
 #if defined(USE_ICONV)
       // SJIS to UTF-8
       char utf8_buf[8192];
       iconv_t icd = iconv_open("UTF-8", "Shift_JIS");
       size_t inbytes = strlen(p);
       size_t outbytes = sizeof(utf8_buf) - 1;
-      char *ptr_in = p;
-      char *ptr_out = utf8_buf;
+      char* ptr_in = p;
+      char* ptr_out = utf8_buf;
       memset(utf8_buf, 0x00, sizeof(utf8_buf));
       iconv(icd, &ptr_in, &inbytes, &ptr_out, &outbytes);
       iconv_close(icd);
@@ -302,14 +302,14 @@ bool iocs_call() {
     case 0x82: /* B_BPEEK */
       save_s = SR_S_REF();
       SR_S_ON();
-      rd[0] = ((rd[0] & 0xFFFFFF00) | (mem_get(ra[1], S_BYTE) & 0xFF));
+      SetDreg(0, mem_get(ra[1], S_BYTE), S_BYTE);
       if (save_s == 0) SR_S_OFF();
       ra[1] += 1;
       break;
     case 0x83: /* B_WPEEK */
       save_s = SR_S_REF();
       SR_S_ON();
-      rd[0] = ((rd[0] & 0xFFFF0000) | (mem_get(ra[1], S_WORD) & 0xFFFF));
+      SetDreg(0, mem_get(ra[1], S_WORD), S_WORD);
       if (save_s == 0) SR_S_OFF();
       ra[1] += 2;
       break;
@@ -380,7 +380,7 @@ static void Putmes() {
   y = (rd[3] & 0xFFFF) + 1;
   keta = (rd[4] & 0xFFFF) + 1;
 
-  char *p = GetStringSuper(ra[1]);
+  char* p = GetStringSuper(ra[1]);
   len = strlen(p);
   if (keta > 96) keta = 96;
   memcpy(temp, p, keta);
@@ -535,4 +535,3 @@ static void Dmamove(Long md, Long size, Long adr1, Long adr2) {
   if (!GetWritableMemoryRangeSuper(adr2, r.length, &w)) return;
   memcpy(w.bufptr, r.bufptr, w.length);
 }
-

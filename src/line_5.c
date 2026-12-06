@@ -34,14 +34,10 @@ static int Dbcc(char code1, char code2) {
   Word disp16 = imi_get_word();
   UWord counter = (rd[reg] & 0xFFFF);
 
-#ifdef TRACE
-  printf("trace: dbcc     src=%d PC=%06lX\n", counter, pc - 2);
-#endif
-
   if (get_cond(code1 & 0x0F)) return false;
 
   counter--;
-  rd[reg] = ((rd[reg] & 0xFFFF0000) | counter);
+  SetDreg(reg, counter, S_WORD);
   if (counter != 0xFFFF) {
     pc += extl(disp16) - 2;
   }
@@ -198,7 +194,7 @@ static int Subq(char code1, char code2) {
  戻り値： true = 実行終了
          false = 実行継続
 */
-bool line5(char *pc_ptr) {
+bool line5(char* pc_ptr) {
   char code1, code2;
 
   code1 = *(pc_ptr++);
@@ -216,4 +212,3 @@ bool line5(char *pc_ptr) {
   else
     return (Addq(code1, code2));
 }
-
