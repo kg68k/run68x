@@ -290,19 +290,19 @@ bool dos_call(UByte code) {
     {
       // WriteW32()が文字列長を無視して常に文字列末尾まで走査するので、
       // 出力する1文字の直後に必ずNUL文字を置くこと。
-      char c[2] = {(char)ReadUWordSuper(stack_adr), '\0'};
+      char cbuf[2] = {(char)ReadUWordSuper(stack_adr), '\0'};
 #ifdef _WIN32
       FILEINFO* finfop = &finfo[1];
       if (GetConsoleMode(finfop->host.handle, &st) != 0) {
         // 非リダイレクト
-        WriteW32(1, finfop->host.handle, c, 1);
+        WriteW32(1, finfop->host.handle, cbuf, 1);
       } else {
         Long nwritten = 0;
         /* Win32API */
-        WriteFile(finfop->host.handle, c, 1, (LPDWORD)&nwritten, NULL);
+        WriteFile(finfop->host.handle, cbuf, 1, (LPDWORD)&nwritten, NULL);
       }
 #else
-      Write_conv(1, c, 1);
+      Write_conv(1, cbuf, 1);
 #endif
       rd[0] = 0;
       break;
@@ -481,22 +481,22 @@ bool dos_call(UByte code) {
       break;
     case 0x1D: /* FPUTC */
     {
-      char c[2] = {(char)ReadUWordSuper(stack_adr), '\0'};
+      char cbuf[2] = {(char)ReadUWordSuper(stack_adr), '\0'};
       fhdl = (short)mem_get(stack_adr + 2, S_WORD);
 #ifdef _WIN32
       FILEINFO* finfop = &finfo[fhdl];
       if (GetConsoleMode(finfop->host.handle, &st) != 0 &&
           (fhdl == 1 || fhdl == 2)) {
         // 非リダイレクトで標準出力か標準エラー出力
-        WriteW32(fhdl, finfop->host.handle, c, 1);
+        WriteW32(fhdl, finfop->host.handle, cbuf, 1);
         rd[0] = 0;
       } else {
-        int fail =
-            WriteFile(finfop->host.handle, c, 1, (LPDWORD)&len, NULL) == FALSE;
+        int fail = WriteFile(finfop->host.handle, cbuf, 1, (LPDWORD)&len,
+                             NULL) == FALSE;
         rd[0] = fail ? 0 : 1;
       }
 #else
-      rd[0] = (Write_conv(fhdl, c, 1) == EOF) ? 0 : 1;
+      rd[0] = (Write_conv(fhdl, cbuf, 1) == EOF) ? 0 : 1;
 #endif
       break;
     }
@@ -1983,4 +1983,3 @@ Long gets2(char* str, int max) {
 
   return (strlen(str));
 }
-

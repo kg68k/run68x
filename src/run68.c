@@ -77,7 +77,7 @@ static void print_title(void) {
 #ifdef _DEBUG
       " (debug)"
 #endif
-      "  Copyright (C) 2025 TcbnErik\n"
+      "  Copyright (C) 2026 TcbnErik\n"
       "  based on X68000 console emulator Ver." RUN68VERSION
       "\n"
       "          Created in 1996 by Yokko\n"
