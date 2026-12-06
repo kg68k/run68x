@@ -1,5 +1,8 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2024 TcbnErik
+// Copyright (C) 2026 TcbnErik
+//
+// Contributors recorded in the original CVS history:
+//   masamic, yfujii
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -533,20 +536,3 @@ static void Dmamove(Long md, Long size, Long adr1, Long adr2) {
   memcpy(w.bufptr, r.bufptr, w.length);
 }
 
-/* $Id: iocscall.c,v 1.2 2009-08-08 06:49:44 masamic Exp $ */
-
-/*
- * $Log: not supported by cvs2svn $
- * Revision 1.1.1.1  2001/05/23 11:22:07  masamic
- * First imported source code and docs
- *
- * Revision 1.3  1999/12/07  12:42:59  yfujii
- * *** empty log message ***
- *
- * Revision 1.3  1999/10/25  03:24:58  yfujii
- * Trace output is now controlled with command option.
- *
- * Revision 1.2  1999/10/18  03:24:40  yfujii
- * Added RCS keywords and modified for WIN/32 a little.
- *
- */

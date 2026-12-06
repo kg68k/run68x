@@ -1,5 +1,8 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2025 TcbnErik
+// Copyright (C) 2026 TcbnErik
+//
+// Contributors recorded in the original CVS history:
+//   masamic, TRAP, yfujii, masamichi
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -349,75 +352,3 @@ static inline Long extl(Word w) { return (Long)w; }
 */
 
 #endif
-
-/* $Id: run68.h,v 1.5 2009/08/08 06:49:44 masamic Exp $ */
-
-/*
- * $Log: run68.h,v $
- * Revision 1.5  2009/08/08 06:49:44  masamic
- * Convert Character Encoding Shifted-JIS to UTF-8.
- *
- * Revision 1.4  2009/08/05 14:44:33  masamic
- * Some Bug fix, and implemented some instruction
- * Following Modification contributed by TRAP.
- *
- * Fixed Bug: In disassemble.c, shift/rotate as{lr},ls{lr},ro{lr} alway show
- * word size.
- * Modify: enable KEYSNS, register behaiviour of sub ea, Dn.
- * Add: Nbcd, Sbcd.
- *
- * Revision 1.3  2004/12/17 07:51:06  masamic
- * Support TRAP instraction widely. (but not be tested)
- *
- * Revision 1.2  2004/12/16 12:25:12  masamic
- * It has become under GPL.
- * Maintenor name has changed.
- * Modify codes for aboves.
- *
- * Revision 1.1.1.1  2001/05/23 11:22:08  masamic
- * First imported source code and docs
- *
- * Revision 1.14  1999/12/07  12:47:54  yfujii
- * *** empty log message ***
- *
- * Revision 1.14  1999/11/29  06:24:55  yfujii
- * Some functions' prototypes are added.
- *
- * Revision 1.13  1999/11/08  10:29:30  yfujii
- * Calling convention to eaaccess.c is changed.
- *
- * Revision 1.12  1999/11/08  03:09:41  yfujii
- * Debugger command "wathchc" is added.
- *
- * Revision 1.11  1999/11/01  10:36:33  masamichi
- * Reduced move[a].l routine. and Create functions about accessing effective
- * address.
- *
- * Revision 1.10  1999/11/01  06:23:33  yfujii
- * Some debugging functions are introduced.
- *
- * Revision 1.9  1999/10/29  13:44:04  yfujii
- * Debugging facilities are introduced.
- *
- * Revision 1.8  1999/10/27  03:44:01  yfujii
- * Macro RUN68VERSION is defined.
- *
- * Revision 1.7  1999/10/26  12:26:08  yfujii
- * Environment variable function is drasticaly modified.
- *
- * Revision 1.6  1999/10/26  01:31:54  yfujii
- * Execution history and address trap is added.
- *
- * Revision 1.5  1999/10/25  03:26:27  yfujii
- * Declarations for some flags are added.
- *
- * Revision 1.4  1999/10/20  12:52:10  yfujii
- * Add an #if directive.
- *
- * Revision 1.3  1999/10/20  06:31:09  yfujii
- * Made a little modification for Cygnus GCC.
- *
- * Revision 1.2  1999/10/18  03:24:40  yfujii
- * Added RCS keywords and modified for WIN/32 a little.
- *
- */

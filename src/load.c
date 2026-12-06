@@ -1,5 +1,8 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2025 TcbnErik
+// Copyright (C) 2026 TcbnErik
+//
+// Contributors recorded in the original CVS history:
+//   masamic, yfujii
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -353,27 +356,3 @@ void BuildPsp(ULong psp, ULong envptr, ULong cmdline, UWord parentSr,
   WriteUWordSuper(psp + PSP_PARENT_SR, parentSr);
 }
 
-/* $Id: load.c,v 1.2 2009-08-08 06:49:44 masamic Exp $ */
-
-/*
- * $Log: not supported by cvs2svn $
- * Revision 1.1.1.1  2001/05/23 11:22:08  masamic
- * First imported source code and docs
- *
- * Revision 1.5  1999/12/24  04:04:37  yfujii
- * BUGFIX:When .x or .r is ommited and specified drive or path,
- * run68 couldn't find the executable file.
- *
- * Revision 1.4  1999/12/07  12:47:10  yfujii
- * *** empty log message ***
- *
- * Revision 1.4  1999/11/29  06:11:28  yfujii
- * *** empty log message ***
- *
- * Revision 1.3  1999/10/21  13:32:01  yfujii
- * DOS calls are replaced by win32 functions.
- *
- * Revision 1.2  1999/10/18  03:24:40  yfujii
- * Added RCS keywords and modified for WIN/32 a little.
- *
- */

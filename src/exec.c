@@ -1,5 +1,8 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2024 TcbnErik
+// Copyright (C) 2026 TcbnErik
+//
+// Contributors recorded in the original CVS history:
+//   masamic, yfujii, masamichi
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -442,38 +445,3 @@ void OPBuf_display(int n) {
   }
 }
 
-/* $Id: exec.c,v 1.2 2009-08-08 06:49:44 masamic Exp $ */
-
-/*
- * $Log: not supported by cvs2svn $
- * Revision 1.1.1.1  2001/05/23 11:22:07  masamic
- * First imported source code and docs
- *
- * Revision 1.9  1999/12/07  12:42:21  yfujii
- * *** empty log message ***
- *
- * Revision 1.9  1999/11/29  06:22:21  yfujii
- * The way of recording instruction history is changed.
- *
- * Revision 1.8  1999/11/01  06:23:33  yfujii
- * Some debugging functions are introduced.
- *
- * Revision 1.7  1999/10/28  06:34:08  masamichi
- * Modified trace behavior
- *
- * Revision 1.6  1999/10/26  02:12:07  yfujii
- * Fixed a bug of displaying code in the wrong byte order.
- *
- * Revision 1.5  1999/10/26  01:31:54  yfujii
- * Execution history and address trap is added.
- *
- * Revision 1.4  1999/10/22  03:23:18  yfujii
- * #include <dos.h> is removed.
- *
- * Revision 1.3  1999/10/20  02:43:59  masamichi
- * Add for showing more information about errors.
- *
- * Revision 1.2  1999/10/18  03:24:40  yfujii
- * Added RCS keywords and modified for WIN/32 a little.
- *
- */

@@ -1,5 +1,8 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2024 TcbnErik
+// Copyright (C) 2026 TcbnErik
+//
+// Contributors recorded in the original CVS history:
+//   masamic, TRAP, yfujii
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -1440,39 +1443,3 @@ char* disassemble(Long addr, Long* next_addr) {
   return ptr;
 }
 
-/* $Id: disassemble.c,v 1.3 2009-08-08 06:49:44 masamic Exp $ */
-
-/*
- * $Log: not supported by cvs2svn $
- * Revision 1.2  2009/08/05 14:44:33  masamic
- * Some Bug fix, and implemented some instruction
- * Following Modification contributed by TRAP.
- *
- * Fixed Bug: In disassemble.c, shift/rotate as{lr},ls{lr},ro{lr} alway show
- * word size.
- * Modify: enable KEYSNS, register behaiviour of sub ea, Dn.
- * Add: Nbcd, Sbcd.
- *
- * Revision 1.1.1.1  2001/05/23 11:22:06  masamic
- * First imported source code and docs
- *
- * Revision 1.5  2000/01/09  04:22:42  yfujii
- * Automaton for making register list is fixed for buginfo0002.
- *
- * Revision 1.4  1999/12/23  08:08:16  yfujii
- * Wrong instruction strings generated for some instructions, are fixed.
- *
- * Revision 1.3  1999/12/07  12:41:31  yfujii
- * *** empty log message ***
- *
- * Revision 1.3  1999/11/30  13:27:38  yfujii
- * Wrong interpretation of 'DBcc' instruction is fixed.
- * Wrong interpretation of 'MOVE #$xxxx,$yyyyyy' is fixed.
- *
- * Revision 1.2  1999/11/22  03:58:02  yfujii
- * Wrong treatment of 'movem' instruction is fixed.
- *
- * Revision 1.1  1999/11/01  06:22:26  yfujii
- * Initial revision
- *
- */

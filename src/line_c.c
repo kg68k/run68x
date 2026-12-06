@@ -1,5 +1,8 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2024 TcbnErik
+// Copyright (C) 2026 TcbnErik
+//
+// Contributors recorded in the original CVS history:
+//   masamic, TRAP, yfujii, masamichi
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -305,38 +308,3 @@ bool linec(char *pc_ptr) {
   return (And1(code1, code2));
 }
 
-/* $Id: linec.c,v 1.3 2009-08-08 06:49:44 masamic Exp $ */
-
-/*
- * $Log: not supported by cvs2svn $
- * Revision 1.2  2009/08/05 14:44:33  masamic
- * Some Bug fix, and implemented some instruction
- * Following Modification contributed by TRAP.
- *
- * Fixed Bug: In disassemble.c, shift/rotate as{lr},ls{lr},ro{lr} alway show
- * word size.
- * Modify: enable KEYSNS, register behaiviour of sub ea, Dn.
- * Add: Nbcd, Sbcd.
- *
- * Revision 1.1.1.1  2001/05/23 11:22:08  masamic
- * First imported source code and docs
- *
- * Revision 1.7  1999/12/21  10:08:59  yfujii
- * Uptodate source code from Beppu.
- *
- * Revision 1.6  1999/12/07  12:45:42  yfujii
- * *** empty log message ***
- *
- * Revision 1.6  1999/11/22  03:57:08  yfujii
- * Condition code calculations are rewriten.
- *
- * Revision 1.4  1999/11/01  12:10:21  masamichi
- * Maybe correct error at code: $C073
- *
- * Revision 1.3  1999/10/20  04:14:48  masamichi
- * Added showing more information about errors.
- *
- * Revision 1.2  1999/10/18  03:24:40  yfujii
- * Added RCS keywords and modified for WIN/32 a little.
- *
- */

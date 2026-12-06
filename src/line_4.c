@@ -1,5 +1,8 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2025 TcbnErik
+// Copyright (C) 2026 TcbnErik
+//
+// Contributors recorded in the original CVS history:
+//   masamic, TRAP, yfujii, masamichi
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -1010,49 +1013,3 @@ bool line4(char* pc_ptr) {
   return IllegalInstruction();
 }
 
-/* $Id: line4.c,v 1.6 2009-08-08 06:49:44 masamic Exp $ */
-
-/*
- * $Log: not supported by cvs2svn $
- * Revision 1.5  2009/08/05 14:44:33  masamic
- * Some Bug fix, and implemented some instruction
- * Following Modification contributed by TRAP.
- *
- * Fixed Bug: In disassemble.c, shift/rotate as{lr},ls{lr},ro{lr} alway show
- * word size.Modify: enable KEYSNS, register behaiviour of sub ea, Dn.
- * Add: Nbcd, Sbcd.
- *
- * Revision 1.4  2004/12/17 10:29:20  masamic
- * Fixed a if-expression.
- *
- * Revision 1.3  2004/12/17 09:17:27  masamic
- * Delete Miscopied Lines.
- *
- * Revision 1.2  2004/12/17 07:51:06  masamic
- * Support TRAP instraction widely. (but not be tested)
- *
- * Revision 1.1.1.1  2001/05/23 11:22:07  masamic
- * First imported source code and docs
- *
- * Revision 1.8  2000/01/09  06:48:03  yfujii
- * PC relative addressing for movem instruction is fixed.
- *
- * Revision 1.6  1999/12/07  12:44:14  yfujii
- * *** empty log message ***
- *
- * Revision 1.6  1999/11/30  13:27:07  yfujii
- * Wrong operation for 'NOT' instruction is fixed.
- *
- * Revision 1.5  1999/11/22  03:57:08  yfujii
- * Condition code calculations are rewriten.
- *
- * Revision 1.4  1999/10/28  06:34:08  masamichi
- * Modified trace behavior and added abs.w addressing for jump
- *
- * Revision 1.3  1999/10/20  03:55:03  masamichi
- * Added showing more information about errors.
- *
- * Revision 1.2  1999/10/18  03:24:40  yfujii
- * Added RCS keywords and modified for WIN/32 a little.
- *
- */

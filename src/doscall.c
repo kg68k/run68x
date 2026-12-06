@@ -1,5 +1,5 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2025 TcbnErik
+// Copyright (C) 2026 TcbnErik
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -1984,59 +1984,3 @@ Long gets2(char* str, int max) {
   return (strlen(str));
 }
 
-/* $Id: doscall.c,v 1.3 2009/08/08 06:49:44 masamic Exp $ */
-
-/*
- * $Log: doscall.c,v $
- * Revision 1.3  2009/08/08 06:49:44  masamic
- * Convert Character Encoding Shifted-JIS to UTF-8.
- *
- * Revision 1.2  2009/08/05 14:44:33  masamic
- * Some Bug fix, and implemented some instruction
- * Following Modification contributed by TRAP.
- *
- * Fixed Bug: In disassemble.c, shift/rotate as{lr},ls{lr},ro{lr} alway show
- * word size.
- * Modify: enable KEYSNS, register behaiviour of sub ea, Dn.
- * Add: Nbcd, Sbcd.
- *
- * Revision 1.1.1.1  2001/05/23 11:22:07  masamic
- * First imported source code and docs
- *
- * Revision 1.14  2000/01/19  03:51:39  yfujii
- * NFILES is debugged.
- *
- * Revision 1.13  2000/01/16  05:38:53  yfujii
- * Function call 'NAMESTS' is debugged.
- *
- * Revision 1.12  2000/01/09  04:24:13  yfujii
- * Func call CURDRV is fixed according to buginfo0002.
- *
- * Revision 1.11  1999/12/23  08:06:27  yfujii
- * Bugs of FILES/NFILES calls are fixed.
- *
- * Revision 1.10  1999/12/07  12:41:55  yfujii
- * *** empty log message ***
- *
- * Revision 1.10  1999/11/29  07:57:04  yfujii
- * Modified time/date retrieving code to be correct.
- *
- * Revision 1.7  1999/10/29  13:44:11  yfujii
- * FGETC function is debugged.
- *
- * Revision 1.6  1999/10/26  12:26:08  yfujii
- * Environment variable function is drasticaly modified.
- *
- * Revision 1.5  1999/10/25  03:23:59  yfujii
- * Some function calls are modified to be correct.
- *
- * Revision 1.4  1999/10/21  04:08:21  yfujii
- * A lot of warnings are removed.
- *
- * Revision 1.3  1999/10/20  06:00:06  yfujii
- * Compile time errors are all removed.
- *
- * Revision 1.2  1999/10/18  03:24:40  yfujii
- * Added RCS keywords and modified for WIN/32 a little.
- *
- */

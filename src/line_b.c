@@ -1,5 +1,8 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2024 TcbnErik
+// Copyright (C) 2026 TcbnErik
+//
+// Contributors recorded in the original CVS history:
+//   masamic, yfujii, masamichi
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -210,32 +213,3 @@ bool lineb(char* pc_ptr) {
   return (Eor(code1, code2));
 }
 
-/* $Id: lineb.c,v 1.2 2009/08/08 06:49:44 masamic Exp $ */
-
-/*
- * $Log: lineb.c,v $
- * Revision 1.2  2009/08/08 06:49:44  masamic
- * Convert Character Encoding Shifted-JIS to UTF-8.
- *
- * Revision 1.1.1.1  2001/05/23 11:22:08  masamic
- * First imported source code and docs
- *
- * Revision 1.7  1999/12/21  10:08:59  yfujii
- * Uptodate source code from Beppu.
- *
- * Revision 1.6  1999/12/07  12:45:26  yfujii
- * *** empty log message ***
- *
- * Revision 1.6  1999/11/22  03:57:08  yfujii
- * Condition code calculations are rewriten.
- *
- * Revision 1.4  1999/10/25  04:22:27  masamichi
- * Full implements EOR instruction.
- *
- * Revision 1.3  1999/10/20  04:14:48  masamichi
- * Added showing more information about errors.
- *
- * Revision 1.2  1999/10/18  03:24:40  yfujii
- * Added RCS keywords and modified for WIN/32 a little.
- *
- */

@@ -1,5 +1,8 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2025 TcbnErik
+// Copyright (C) 2026 TcbnErik
+//
+// Contributors recorded in the original CVS history:
+//   masamic, TRAP, yfujii
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -545,70 +548,3 @@ void printFmt(const char* fmt, ...) {
   va_end(ap);
 }
 
-/* $Id: run68.c,v 1.5 2009-08-08 06:49:44 masamic Exp $ */
-
-/*
- * $Log: not supported by cvs2svn $
- * Revision 1.4  2009/08/05 14:44:33  masamic
- * Some Bug fix, and implemented some instruction
- * Following Modification contributed by TRAP.
- *
- * Fixed Bug: In disassemble.c, shift/rotate as{lr},ls{lr},ro{lr} alway show
- * word size.
- * Modify: enable KEYSNS, register behaiviour of sub ea, Dn.
- * Add: Nbcd, Sbcd.
- *
- * Revision 1.3  2004/12/17 07:51:06  masamic
- * Support TRAP instraction widely. (but not be tested)
- *
- * Revision 1.2  2004/12/16 12:25:11  masamic
- * It has become under GPL.
- * Maintenor name has changed.
- * Modify codes for aboves.
- *
- * Revision 1.1.1.1  2001/05/23 11:22:08  masamic
- * First imported source code and docs
- *
- * Revision 1.15  2000/01/16  05:38:16  yfujii
- * 'Program not found' message is changed.
- *
- * Revision 1.14  1999/12/23  08:06:27  yfujii
- * Bugs of FILES/NFILES calls are fixed.
- *
- * Revision 1.13  1999/12/07  12:47:40  yfujii
- * *** empty log message ***
- *
- * Revision 1.13  1999/12/01  13:53:48  yfujii
- * Help messages are modified.
- *
- * Revision 1.12  1999/12/01  04:02:55  yfujii
- * .ini file is now retrieved from the same dir as the run68.exe file.
- *
- * Revision 1.11  1999/11/29  06:19:00  yfujii
- * PATH is enabled when loading executable.
- *
- * Revision 1.10  1999/11/01  06:23:33  yfujii
- * Some debugging functions are introduced.
- *
- * Revision 1.9  1999/10/29  13:44:04  yfujii
- * Debugging facilities are introduced.
- *
- * Revision 1.8  1999/10/26  12:26:08  yfujii
- * Environment variable function is drasticaly modified.
- *
- * Revision 1.7  1999/10/26  01:31:54  yfujii
- * Execution history and address trap is added.
- *
- * Revision 1.6  1999/10/25  03:25:33  yfujii
- * Command options are added (-f -t).
- *
- * Revision 1.5  1999/10/22  03:44:30  yfujii
- * Re-trying the same modification failed last time.
- *
- * Revision 1.3  1999/10/21  12:03:19  yfujii
- * An preprocessor directive error is removed.
- *
- * Revision 1.2  1999/10/18  03:24:40  yfujii
- * Added RCS keywords and modified for WIN/32 a little.
- *
- */
