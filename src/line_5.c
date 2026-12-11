@@ -164,7 +164,7 @@ static int Subq(char code1, char code2) {
   }
 
   /* Sub演算 */
-  Long result = dest_data - src_data;
+  ULong result = dest_data - src_data;
 
   /* アドレッシングモードがプレデクリメント間接の場合は間接でデータの設定 */
   if (mode == EA_AIPD) {

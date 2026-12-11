@@ -51,7 +51,7 @@ static bool Cmp(char code1, char code2) {
   short before = mpuregs.sr & 0x1f;
 #endif
 
-  Long result = dest_data - src_data;
+  ULong result = dest_data - src_data;
 
   /* フラグの変化 */
   cmp_conditions(src_data, dest_data, result, size);
@@ -109,7 +109,7 @@ static bool Cmpm(char code1, char code2) {
     return true;
   }
 
-  Long result = dest_data - src_data;
+  ULong result = dest_data - src_data;
 
   /* フラグの変化 */
   cmp_conditions(src_data, dest_data, result, size);

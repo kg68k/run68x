@@ -158,10 +158,9 @@ ErrorRet:
  戻り値： true = 正常終了
  　　　　false = 異常終了
 */
-static bool xrelocate(Long reloc_adr, Long reloc_size, Long read_top) {
-  Long prog_adr;
+static bool xrelocate(ULong reloc_adr, Long reloc_size, ULong read_top) {
+  ULong prog_adr = read_top;
 
-  prog_adr = read_top;
   while (reloc_size > 0) {
     ULong disp = mem_get(read_top + reloc_adr, S_WORD);
     reloc_size -= 2;
@@ -189,7 +188,7 @@ static bool xrelocate(Long reloc_adr, Long reloc_size, Long read_top) {
  戻り値： 0 = エラー
  　　　　!0 = プログラム開始アドレス
 */
-static Long xfile_cnv(Long* prog_size, Long* prog_sz2, Long read_top,
+static Long xfile_cnv(Long* prog_size, Long* prog_sz2, ULong read_top,
                       void (*onError)(const char*)) {
   if (xhead_getl(0x3C) != 0) {
     onError("BINDされているファイルです\n");
@@ -355,4 +354,3 @@ void BuildPsp(ULong psp, ULong envptr, ULong cmdline, UWord parentSr,
   WriteULongSuper(psp + PSP_PARENT_SSP, parentSsp);
   WriteUWordSuper(psp + PSP_PARENT_SR, parentSr);
 }
-

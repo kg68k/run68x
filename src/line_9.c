@@ -70,7 +70,7 @@ static bool SubxMem(char code1, char code2) {
   }
 
   bool save_z = CCR_Z_REF() != 0 ? true : false;
-  Long result = dst_data - src_data - (CCR_X_REF() ? 1 : 0);
+  ULong result = dst_data - src_data - (CCR_X_REF() ? 1 : 0);
   if (set_data_at_ea(EA_All, EA_AI, dst_reg, size, result)) {
     return true;
   }
@@ -135,7 +135,7 @@ static bool Sub1(char code1, char code2) {
 #endif
 
   /* Sub演算 */
-  Long result = dest_data - src_data;
+  ULong result = dest_data - src_data;
 
   /* アドレッシングモードがプレデクリメント間接の場合は間接でデータの設定 */
   if (mode == EA_AIPD) {
@@ -189,7 +189,8 @@ static bool Sub2(char code1, char code2) {
   short before = mpuregs.sr & 0x1f;
 #endif
 
-  SetDreg(dst_reg, dest_data - src_data, size);
+  ULong result = dest_data - src_data;
+  SetDreg(dst_reg, result, size);
 
   /* フラグの変化 */
   sub_conditions(src_data, dest_data, mpuregs.rd[dst_reg], size, true);

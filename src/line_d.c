@@ -84,11 +84,11 @@ static bool Addx(char code1, char code2) {
   int dst_reg = ((code1 & 0x0E) >> 1);
   char size = ((code2 >> 6) & 0x03);
 
-  Long src_data = mpuregs.rd[src_reg];
-  Long dst_data = mpuregs.rd[dst_reg];
+  ULong src_data = mpuregs.rd[src_reg];
+  ULong dst_data = mpuregs.rd[dst_reg];
 
   bool save_z = CCR_Z_REF() != 0 ? true : false;
-  Long result = dst_data + src_data + (CCR_X_REF() ? 1 : 0);
+  ULong result = dst_data + src_data + (CCR_X_REF() ? 1 : 0);
   SetDreg(dst_reg, result, size);
   add_conditions(src_data, dst_data, result, size, save_z);
 

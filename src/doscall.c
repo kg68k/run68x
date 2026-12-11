@@ -52,27 +52,27 @@
 #include "operate.h"
 #include "run68.h"
 
-static Long Gets(Long);
+static Long Gets(ULong);
 static Long Kflush(short);
 static Long Ioctrl(short, Long);
 static Long Dup(short);
 static Long Dup2(short org, short new);
 static Long Dskfre(short, Long);
 static Long Close(short);
-static Long Fgets(Long, short);
+static Long Fgets(ULong, short);
 static Long Write(short, Long, Long);
 static Long Delete(char*);
 static Long Rename(Long, Long);
 static Long Files(Long, Long, short);
 static Long Nfiles(Long);
-static Long Namests(Long, Long);
+static Long Namests(ULong, ULong);
 static Long Nameck(Long, Long);
 static Long Conctrl(short, Long);
 static Long Keyctrl(short, Long);
 static void Fnckey(short, Long);
 static Long Intvcg(UWord);
 static Long Intvcs(UWord, Long);
-static Long Assign(short, Long);
+static Long Assign(short, ULong);
 static Long Getfcb(short);
 static Long Exec01(ULong, Long, Long, int);
 static Long Exec2(Long, Long, Long);
@@ -813,7 +813,7 @@ bool dos_call(UByte code) {
    戻り値：
      Long  入力文字数
  */
-static Long Gets(Long buf) {
+static Long Gets(ULong buf) {
   char str[256];
 
   UByte max = ReadUByteSuper(buf);
@@ -1013,7 +1013,7 @@ static Long fgetsFromOnmemory(FILEINFO* finfop, ULong adr) {
  　機能：DOSCALL FGETSを実行する
  戻り値：エラーコード
  */
-static Long Fgets(Long adr, short hdl) {
+static Long Fgets(ULong adr, short hdl) {
   char buf[257] = {0};
   size_t len;
 
@@ -1355,7 +1355,7 @@ static Long Nfiles(Long buf) {
    戻り値：
      エラーコード
  */
-static Long Namests(Long name, Long buf) {
+static Long Namests(ULong name, ULong buf) {
   char nbuf[256];
   int wild = 0;
   const char* name_ptr = GetStringSuper(name);
@@ -1735,9 +1735,9 @@ static Long Intvcs(UWord intno, Long adr) {
  　機能：DOSCALL ASSIGNを実行する
  戻り値：エラーコード他
  */
-static Long Assign(short mode, Long stack_adr) {
-  Long drv = mem_get(stack_adr, S_LONG);
-  Long buf = mem_get(stack_adr + 4, S_LONG);
+static Long Assign(short mode, ULong stack_adr) {
+  ULong drv = mem_get(stack_adr, S_LONG);
+  ULong buf = mem_get(stack_adr + 4, S_LONG);
 
   if (mode == 0) {
     const char* drv_ptr = GetStringSuper(drv);

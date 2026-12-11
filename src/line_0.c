@@ -268,7 +268,6 @@ static bool Addi(char code) {
          false = 実行継続
 */
 static bool Subi(char code) {
-  Long src_data;
   char mode;
   char reg;
   int work_mode;
@@ -279,7 +278,7 @@ static bool Subi(char code) {
   mode = (code & 0x38) >> 3;
   reg = (code & 0x07);
 
-  src_data = imi_get(size);
+  ULong src_data = imi_get(size);
 
   /* アドレッシングモードがポストインクリメント間接の場合は間接でデータの取得 */
   if (mode == EA_AIPI) {
@@ -298,7 +297,7 @@ static bool Subi(char code) {
 #endif
 
   /* Sub演算 */
-  Long result = dest_data - src_data;
+  ULong result = dest_data - src_data;
 
   /* アドレッシングモードがプレデクリメント間接の場合は間接でデータの設定 */
   if (mode == EA_AIPD) {
@@ -412,7 +411,7 @@ static bool Cmpi(char code) {
 #endif
 
   /* Sub演算 */
-  Long result = dest_data - src_data;
+  ULong result = dest_data - src_data;
 
   if (save_x == 0)
     CCR_X_OFF();
