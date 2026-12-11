@@ -170,7 +170,7 @@ static bool Mulu(char code1, char code2) {
   }
   UWord src_data = (UWord)src_data_ul;
 
-  ULong ans = src_data * dst_data;
+  ULong ans = (ULong)src_data * (ULong)dst_data;
   mpuregs.rd[dst_reg] = ans;
 #ifdef TRACE
   printf("trace: mulu     src=%u PC=%06lX\n", src_data, save_pc);
@@ -205,7 +205,7 @@ static bool Muls(char code1, char code2) {
   }
   Word src_data = (Word)src_data_ul;
 
-  Long ans = src_data * dst_data;
+  Long ans = (Long)src_data * (Long)dst_data;
   mpuregs.rd[dst_reg] = ans;
 
 #ifdef TRACE

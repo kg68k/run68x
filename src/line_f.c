@@ -310,7 +310,7 @@ static void Dtos(Long d0, Long d1, Long a0) {
  　機能：FEFUNC _LTOSを実行する
  戻り値：なし
 */
-static void Ltos(Long num, Long adr) {
+static void Ltos(Long num, ULong adr) {
   char buf[32];
   snprintf(buf, sizeof(buf), "%d", num);
   WriteStringSuper(adr, buf);
@@ -321,7 +321,7 @@ static void Ltos(Long num, Long adr) {
  　機能：FEFUNC _HTOSを実行する
  戻り値：なし
 */
-static void Htos(Long num, Long adr) {
+static void Htos(Long num, ULong adr) {
   char buf[32];
   snprintf(buf, sizeof(buf), "%X", num);
   WriteStringSuper(adr, buf);
@@ -332,7 +332,7 @@ static void Htos(Long num, Long adr) {
  　機能：FEFUNC _OTOSを実行する
  戻り値：なし
 */
-static void Otos(Long num, Long adr) {
+static void Otos(Long num, ULong adr) {
   char buf[32];
   snprintf(buf, sizeof(buf), "%o", num);
   WriteStringSuper(adr, buf);
@@ -343,7 +343,7 @@ static void Otos(Long num, Long adr) {
  　機能：FEFUNC _BTOSを実行する
  戻り値：なし
 */
-static void Btos(Long num, Long adr) {
+static void Btos(Long num, ULong adr) {
   char buf[48] = {0};
   char* p = buf;
 
@@ -368,7 +368,7 @@ static void Btos(Long num, Long adr) {
  　機能：FEFUNC _VALを実行する
  戻り値：なし
 */
-static void Val(Long str) {
+static void Val(ULong str) {
   DBL ret = {0.0};
   char* p = GetStringSuper(str);
   int base = 10;
@@ -420,7 +420,7 @@ static void Val(Long str) {
  　機能：FEFUNC _IUSINGを実行する
  戻り値：なし
 */
-static void Iusing(Long num, Long keta, Long adr) {
+static void Iusing(Long num, Long keta, ULong adr) {
   keta = (ULong)keta % 100;
   if (keta == 0) return;
 
@@ -434,7 +434,7 @@ static void Iusing(Long num, Long keta, Long adr) {
  　機能：FEFUNC _USINGを実行する(アトリビュート一部未対応)
  戻り値：なし
 */
-static void Using(Long d0, Long d1, Long isz, Long dsz, Long atr, Long a0) {
+static void Using(Long d0, Long d1, Long isz, Long dsz, Long atr, ULong a0) {
   DBL arg1;
   To_dbl(&arg1, d0, d1);
 
@@ -871,7 +871,7 @@ static Long Fdiv(Long d0, Long d1) {
  　機能：FEFUNC _CLMULを実行する(エラーは未サポート)
  戻り値：なし
 */
-static void Clmul(Long adr) {
+static void Clmul(ULong adr) {
   Long a;
   Long b;
 
@@ -888,7 +888,7 @@ static void Clmul(Long adr) {
  　機能：FEFUNC _CLDIVを実行する
  戻り値：なし
 */
-static void Cldiv(Long adr) {
+static void Cldiv(ULong adr) {
   Long a;
   Long b;
 
@@ -910,7 +910,7 @@ static void Cldiv(Long adr) {
  　機能：FEFUNC _CLMODを実行する
  戻り値：なし
 */
-static void Clmod(Long adr) {
+static void Clmod(ULong adr) {
   Long a;
   Long b;
 
@@ -993,7 +993,7 @@ static void Cumod(ULong adr) {
  　機能：FEFUNC _CLTODを実行する
  戻り値：なし
 */
-static void Cltod(Long adr) {
+static void Cltod(ULong adr) {
   Long num = mem_get(adr, S_LONG);
   DBL arg1 = {.dbl = num};
 
@@ -1010,7 +1010,7 @@ static void Cltod(Long adr) {
  　機能：FEFUNC _CDTOLを実行する(エラーは未サポート)
  戻り値：なし
 */
-static void Cdtol(Long adr) {
+static void Cdtol(ULong adr) {
   DBL arg1;
   Long d0;
   Long d1;
@@ -1028,9 +1028,9 @@ static void Cdtol(Long adr) {
  　機能：FEFUNC _CFTODを実行する
  戻り値：なし
 */
-static void Cftod(Long adr) {
-  Long d0 = mem_get(adr, S_LONG);
-  Long d1;
+static void Cftod(ULong adr) {
+  ULong d0 = mem_get(adr, S_LONG);
+  ULong d1;
 
   FLT fl = LongToFLT(d0);
   DBL db = {.dbl = fl.flt};
@@ -1048,13 +1048,11 @@ static void Cftod(Long adr) {
  　機能：FEFUNC _CDTOFを実行する
  戻り値：なし
 */
-static void Cdtof(Long adr) {
+static void Cdtof(ULong adr) {
   DBL arg;
-  Long d0;
-  Long d1;
 
-  d0 = mpuregs.rd[0];
-  d1 = mpuregs.rd[1];
+  ULong d0 = mpuregs.rd[0];
+  ULong d1 = mpuregs.rd[1];
   mpuregs.rd[0] = mem_get(adr, S_LONG);
   mpuregs.rd[1] = mem_get(adr + 4, S_LONG);
   To_dbl(&arg, d0, d1);
@@ -1075,14 +1073,12 @@ static void Cdtof(Long adr) {
  　機能：FEFUNC _CDCMPを実行する
  戻り値：なし
 */
-static void Cdcmp(Long adr) {
+static void Cdcmp(ULong adr) {
   DBL arg1;
   DBL arg2;
-  Long d0;
-  Long d1;
 
-  d0 = mpuregs.rd[0];
-  d1 = mpuregs.rd[1];
+  ULong d0 = mpuregs.rd[0];
+  ULong d1 = mpuregs.rd[1];
   mpuregs.rd[0] = mem_get(adr, S_LONG);
   mpuregs.rd[1] = mem_get(adr + 4, S_LONG);
   To_dbl(&arg1, d0, d1);
@@ -1110,7 +1106,7 @@ static void Cdcmp(Long adr) {
  　機能：FEFUNC _CDADDを実行する
  戻り値：なし
 */
-static void Cdadd(Long adr) {
+static void Cdadd(ULong adr) {
   DBL a = {0.0};
   DBL b = {0.0};
   int i;
@@ -1129,7 +1125,7 @@ static void Cdadd(Long adr) {
  　機能：FEFUNC _CDSUBを実行する
  戻り値：なし
 */
-static void Cdsub(Long adr) {
+static void Cdsub(ULong adr) {
   DBL a = {0.0};
   DBL b = {0.0};
   int i;
@@ -1148,7 +1144,7 @@ static void Cdsub(Long adr) {
  　機能：FEFUNC _CDMULを実行する
  戻り値：なし
 */
-static void Cdmul(Long adr) {
+static void Cdmul(ULong adr) {
   DBL a = {0.0};
   DBL b = {0.0};
   int i;
@@ -1167,7 +1163,7 @@ static void Cdmul(Long adr) {
  　機能：FEFUNC _CDDIVを実行する
  戻り値：なし
 */
-static void Cddiv(Long adr) {
+static void Cddiv(ULong adr) {
   DBL a = {0.0};
   DBL b = {0.0};
   int i;
