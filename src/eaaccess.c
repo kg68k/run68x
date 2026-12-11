@@ -33,7 +33,7 @@ static inline void inc_ra(int reg, int size) {
   if (reg == 7 && size == S_BYTE) size = S_WORD;
 
   // S_BYTE -> 1, S_WORD -> 2, S_LONG -> 4
-  ra[reg] += (1 << size);
+  mpuregs.ra[reg] += (1 << size);
 }
 
 /*
@@ -44,7 +44,7 @@ static inline void dec_ra(int reg, int size) {
   if (reg == 7 && size == S_BYTE) size = S_WORD;
 
   // S_BYTE -> 1, S_WORD -> 2, S_LONG -> 4
-  ra[reg] -= (1 << size);
+  mpuregs.ra[reg] -= (1 << size);
 }
 
 /*
@@ -52,18 +52,18 @@ static inline void dec_ra(int reg, int size) {
  　　　　の値を得る
  戻り値：その値
 */
-static Long idx_get(void) {
-  UWord w = (UWord)mem_get(pc, S_WORD);
+static ULong idx_get(void) {
+  UWord w = (UWord)mem_get(mpuregs.pc, S_WORD);
 
   // Brief Extension Word Format
   //   D/A | REG | REG | REG | W/L | SCALE | SCALE | 0
   //   M68000ではSCALEは無効、最下位ビットが1でもBrief Formatとして解釈される。
   UByte ext = (UByte)(w >> 8);
   Byte disp8 = (Byte)w;
-  pc += 2;
+  mpuregs.pc += 2;
 
   int idx_reg = ((ext >> 4) & 0x07);
-  Long idx = (ext & 0x80) ? ra[idx_reg] : rd[idx_reg];
+  ULong idx = (ext & 0x80) ? mpuregs.ra[idx_reg] : mpuregs.rd[idx_reg];
   if ((ext & 0x08) == 0) idx = extl((Word)idx);  // Sign-Extended Word
 
   return idx + extbl(disp8);
@@ -77,18 +77,18 @@ static Long idx_get(void) {
  *   retcode = get_ea(save_pc, AceptAdrMode, mode, reg, &data);
  *
  * 【引数】
- *   Long save_pc;      <in>  PC相対時の基準となるPC値
+ *   ULong save_pc;     <in>  PC相対時の基準となるPC値
  *   int  AceptAdrMode; <in>  アドレッシングモード MD_??
  *   int  mode;         <in>  アドレッシングモード MD_??
  *   int  reg;          <in>  レジスタ番号またはアドレッシングモード　MR_??
- *   Long *data;        <out> 取得するデータを格納する場所へのポインタ
+ *   ULong *data;       <out> 取得するデータを格納する場所へのポインタ
  *
  * 【返値】
  *   true:  エラー
  *   false: 正常
  *
  */
-bool get_ea(Long save_pc, int AceptAdrMode, int mode, int reg, Long* data) {
+bool get_ea(ULong save_pc, int AceptAdrMode, int mode, int reg, ULong* data) {
   /* 操作しやすいようにモードを統合 */
   int gmode = (mode < 7) ? mode : (7 + reg); /* gmode = 0-11 */
 
@@ -100,13 +100,13 @@ bool get_ea(Long save_pc, int AceptAdrMode, int mode, int reg, Long* data) {
   /* アドレッシングモードに応じた処理 */
   switch (gmode) {
     case EA_AI:
-      *data = ra[reg];
+      *data = mpuregs.ra[reg];
       break;
     case EA_AID:
-      *data = ra[reg] + extl(imi_get_word());
+      *data = mpuregs.ra[reg] + extl(imi_get_word());
       break;
     case EA_AIX:
-      *data = ra[reg] + idx_get();
+      *data = mpuregs.ra[reg] + idx_get();
       break;
     case EA_SRT:
       *data = extl(imi_get_word());
@@ -137,15 +137,16 @@ bool get_ea(Long save_pc, int AceptAdrMode, int mode, int reg, Long* data) {
  *   int AceptAdrMode; <in>  処理可能なアドレッシングモード群 EA_????*
  *   int mode;         <in>  アドレッシングモード MD_??
  *   int reg;          <in>  レジスタ番号またはアドレッシングモード　MR_??
- *   Long *data;       <out> 取得するデータを格納する場所へのポインタ
+ *   ULong *data;      <out> 取得するデータを格納する場所へのポインタ
  *
  * 【返値】
  *   true:  エラー
  *   false: 正常
  *
  */
-bool get_data_at_ea(int AceptAdrMode, int mode, int reg, int size, Long* data) {
-  Long save_pc = pc;
+bool get_data_at_ea(int AceptAdrMode, int mode, int reg, int size,
+                    ULong* data) {
+  ULong save_pc = mpuregs.pc;
 
   /* 操作しやすいようにモードを統合 */
   int gmode = mode < 7 ? mode : 7 + reg; /* gmode = 0-11 */
@@ -160,45 +161,45 @@ bool get_data_at_ea(int AceptAdrMode, int mode, int reg, int size, Long* data) {
     case EA_DD:
       switch (size) {
         case S_BYTE:
-          *data = (rd[reg] & 0xFF);
+          *data = (mpuregs.rd[reg] & 0xFF);
           break;
         case S_WORD:
-          *data = (rd[reg] & 0xFFFF);
+          *data = (mpuregs.rd[reg] & 0xFFFF);
           break;
         case S_LONG:
-          *data = rd[reg];
+          *data = mpuregs.rd[reg];
           break;
       }
       break;
     case EA_AD:
       switch (size) {
         case S_BYTE:
-          *data = (ra[reg] & 0xFF);
+          *data = (mpuregs.ra[reg] & 0xFF);
           break;
         case S_WORD:
-          *data = (ra[reg] & 0xFFFF);
+          *data = (mpuregs.ra[reg] & 0xFFFF);
           break;
         case S_LONG:
-          *data = ra[reg];
+          *data = mpuregs.ra[reg];
           break;
       }
       break;
     case EA_AI:
-      *data = mem_get(ra[reg], (char)size);
+      *data = mem_get(mpuregs.ra[reg], (char)size);
       break;
     case EA_AIPI:
-      *data = mem_get(ra[reg], (char)size);
+      *data = mem_get(mpuregs.ra[reg], (char)size);
       inc_ra(reg, (char)size);
       break;
     case EA_AIPD:
       dec_ra(reg, (char)size);
-      *data = mem_get(ra[reg], (char)size);
+      *data = mem_get(mpuregs.ra[reg], (char)size);
       break;
     case EA_AID:
-      *data = mem_get(ra[reg] + extl(imi_get_word()), (char)size);
+      *data = mem_get(mpuregs.ra[reg] + extl(imi_get_word()), (char)size);
       break;
     case EA_AIX:
-      *data = mem_get(ra[reg] + idx_get(), (char)size);
+      *data = mem_get(mpuregs.ra[reg] + idx_get(), (char)size);
       break;
     case EA_SRT:
       *data = mem_get(extl(imi_get_word()), (char)size);
@@ -240,8 +241,8 @@ bool get_data_at_ea(int AceptAdrMode, int mode, int reg, int size, Long* data) {
  *   false: 正常
  *
  */
-bool set_data_at_ea(int AceptAdrMode, int mode, int reg, int size, Long data) {
-  Long save_pc = pc;
+bool set_data_at_ea(int AceptAdrMode, int mode, int reg, int size, ULong data) {
+  ULong save_pc = mpuregs.pc;
 
   /* 操作しやすいようにモードを統合 */
   int gmode = mode < 7 ? mode : 7 + reg; /* gmode = 0-11 */
@@ -260,32 +261,32 @@ bool set_data_at_ea(int AceptAdrMode, int mode, int reg, int size, Long data) {
     case EA_AD:
       switch (size) {
         case S_BYTE:
-          ra[reg] = (ra[reg] & 0xFFFFFF00) | (data & 0xFF);
+          mpuregs.ra[reg] = (mpuregs.ra[reg] & 0xFFFFFF00) | (data & 0xFF);
           break;
         case S_WORD:
-          ra[reg] = (ra[reg] & 0xFFFF0000) | (data & 0xFFFF);
+          mpuregs.ra[reg] = (mpuregs.ra[reg] & 0xFFFF0000) | (data & 0xFFFF);
           break;
         case S_LONG:
-          ra[reg] = data;
+          mpuregs.ra[reg] = data;
           break;
       }
       break;
     case EA_AI:
-      mem_set(ra[reg], data, (char)size);
+      mem_set(mpuregs.ra[reg], data, (char)size);
       break;
     case EA_AIPI:
-      mem_set(ra[reg], data, (char)size);
+      mem_set(mpuregs.ra[reg], data, (char)size);
       inc_ra(reg, (char)size);
       break;
     case EA_AIPD:
       dec_ra(reg, (char)size);
-      mem_set(ra[reg], data, (char)size);
+      mem_set(mpuregs.ra[reg], data, (char)size);
       break;
     case EA_AID:
-      mem_set(ra[reg] + extl(imi_get_word()), data, (char)size);
+      mem_set(mpuregs.ra[reg] + extl(imi_get_word()), data, (char)size);
       break;
     case EA_AIX:
-      mem_set(ra[reg] + idx_get(), data, (char)size);
+      mem_set(mpuregs.ra[reg] + idx_get(), data, (char)size);
       break;
     case EA_SRT:
       mem_set(extl(imi_get_word()), data, (char)size);
@@ -326,9 +327,9 @@ bool set_data_at_ea(int AceptAdrMode, int mode, int reg, int size, Long data) {
  *
  */
 bool get_data_at_ea_noinc(int AceptAdrMode, int mode, int reg, int size,
-                          Long* data) {
-  Long save_pc = pc;
+                          ULong* data) {
+  ULong save_pc = mpuregs.pc;
   bool retcode = get_data_at_ea(AceptAdrMode, mode, reg, size, data);
-  pc = save_pc;
+  mpuregs.pc = save_pc;
   return retcode;
 }

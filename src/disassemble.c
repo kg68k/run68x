@@ -60,8 +60,8 @@ static ULong peekL(ULong adr) {
    戻り値：
      bool   falseならエラー。エラー時もnext_addrは有効。
 */
-static bool effective_address(Long addr, short mode, short reg, char size,
-                              char* str, Long* next_addr) {
+static bool effective_address(ULong addr, short mode, short reg, char size,
+                              char* str, ULong* next_addr) {
   short ext;
   ULong imm;
 
@@ -151,7 +151,7 @@ ErrorReturn:
 }
 
 /* MOVEP命令 */
-static bool disa0_movep(Long addr, UWord code, Long* next_addr,
+static bool disa0_movep(ULong addr, UWord code, ULong* next_addr,
                         char* mnemonic) {
   strcat(mnemonic, "movep");
   switch ((code & 0x1c0) >> 6) {
@@ -186,7 +186,7 @@ static bool disa0_movep(Long addr, UWord code, Long* next_addr,
   return false;
 }
 
-static char* disa0(Long addr, UWord code, Long* next_addr, char* mnemonic) {
+static char* disa0(ULong addr, UWord code, ULong* next_addr, char* mnemonic) {
   char* p;
   ULong d1;
   char size = '?';
@@ -345,7 +345,8 @@ ErrorReturn:
   return NULL;
 }
 
-static char* disa1_2_3(Long addr, UWord code, Long* next_addr, char* mnemonic) {
+static char* disa1_2_3(ULong addr, UWord code, ULong* next_addr,
+                       char* mnemonic) {
   char dstr[64], sstr[64];
   bool b;
   char size = ' ';
@@ -393,7 +394,7 @@ ErrorReturn:
   return NULL;
 }
 
-static char* disa4(Long addr, UWord code, Long* next_addr, char* mnemonic) {
+static char* disa4(ULong addr, UWord code, ULong* next_addr, char* mnemonic) {
   char reg[10], *p, size;
   bool b;
   short stat, dstat;
@@ -742,7 +743,7 @@ ErrorReturn:
   return NULL;
 }
 
-static char* disa5(Long addr, UWord code, Long* next_addr, char* mnemonic) {
+static char* disa5(ULong addr, UWord code, ULong* next_addr, char* mnemonic) {
   char size = ' ';
   char* p;
   bool b;
@@ -851,8 +852,8 @@ ErrorReturn:
   return NULL;
 }
 
-static char* disa6(Long addr, UWord code, Long* next_addr, char* mnemonic) {
-  Long jaddr;
+static char* disa6(ULong addr, UWord code, ULong* next_addr, char* mnemonic) {
+  ULong jaddr;
   char* p;
 
   switch (code & 0xf00) {
@@ -924,7 +925,7 @@ ErrorReturn:
   return NULL;
 }
 
-static char* disa7(Long addr, UWord code, Long* next_addr, char* mnemonic) {
+static char* disa7(ULong addr, UWord code, ULong* next_addr, char* mnemonic) {
   if (code & 0x0100) {
     *next_addr = addr;
     return NULL;
@@ -935,7 +936,7 @@ static char* disa7(Long addr, UWord code, Long* next_addr, char* mnemonic) {
   return mnemonic;
 }
 
-static char* disa8(Long addr, UWord code, Long* next_addr, char* mnemonic) {
+static char* disa8(ULong addr, UWord code, ULong* next_addr, char* mnemonic) {
   bool b;
   char* p;
   char ea[64];
@@ -1019,7 +1020,7 @@ ErrorReturn:
   return NULL;
 }
 
-static char* disa9_d(Long addr, UWord code, Long* next_addr, char* mnemonic) {
+static char* disa9_d(ULong addr, UWord code, ULong* next_addr, char* mnemonic) {
   bool b;
   char *p, size, reg = 'd';
 
@@ -1119,7 +1120,7 @@ ErrorReturn:
   return NULL;
 }
 
-static char* disab(Long addr, UWord code, Long* next_addr, char* mnemonic) {
+static char* disab(ULong addr, UWord code, ULong* next_addr, char* mnemonic) {
   char size, reg = 'd';
   char* p;
   bool b;
@@ -1197,7 +1198,7 @@ ErrorReturn:
   return NULL;
 }
 
-static char* disac(Long addr, UWord code, Long* next_addr, char* mnemonic) {
+static char* disac(ULong addr, UWord code, ULong* next_addr, char* mnemonic) {
   char size;
   char* p;
   bool b;
@@ -1282,7 +1283,7 @@ ErrorReturn:
   return NULL;
 }
 
-static char* disae(Long addr, UWord code, Long* next_addr, char* mnemonic) {
+static char* disae(ULong addr, UWord code, ULong* next_addr, char* mnemonic) {
   char size, dir, count[10];
   char* p;
   bool b;
@@ -1379,7 +1380,7 @@ ErrorReturn:
      Long *next_addr <out> 次の命令のアドレス
    戻り値：
 */
-char* disassemble(Long addr, Long* next_addr) {
+char* disassemble(ULong addr, ULong* next_addr) {
   static char mnemonic[128], *ptr;
 
   ptr = NULL;

@@ -31,20 +31,19 @@
 static bool Divu(char code1, char code2) {
   char mode;
   char src_reg;
-  ULong data;
   ULong ans;
-  Long waru_l;
 
   mode = ((code2 & 0x38) >> 3);
   src_reg = (code2 & 0x07);
   int dst_reg = (code1 & 0x0E) >> 1;
-  data = rd[dst_reg];
+  ULong data = mpuregs.rd[dst_reg];
 
   /* ソースのアドレッシングモードに応じた処理 */
-  if (get_data_at_ea(EA_Data, mode, src_reg, S_WORD, &waru_l)) {
+  ULong waru_ul;
+  if (get_data_at_ea(EA_Data, mode, src_reg, S_WORD, &waru_ul)) {
     return true;
   }
-  UWord waru = (UWord)waru_l;
+  UWord waru = (UWord)waru_ul;
 
   if (waru == 0) {
     err68a("０で除算しました", __FILE__, __LINE__);
@@ -57,7 +56,7 @@ static bool Divu(char code1, char code2) {
     CCR_V_ON();
     return false;
   }
-  rd[dst_reg] = ((mod << 16) | ans);
+  mpuregs.rd[dst_reg] = ((mod << 16) | ans);
 
   CCR_V_OFF();
   if (ans >= 0x8000) {
@@ -81,20 +80,19 @@ static bool Divu(char code1, char code2) {
 static bool Divs(char code1, char code2) {
   char mode;
   char src_reg;
-  Long data;
   Long ans;
-  Long waru_l;
 
   mode = ((code2 & 0x38) >> 3);
   src_reg = (code2 & 0x07);
   int dst_reg = ((code1 & 0x0E) >> 1);
-  data = rd[dst_reg];
+  Long data = mpuregs.rd[dst_reg];
 
   /* ソースのアドレッシングモードに応じた処理 */
-  if (get_data_at_ea(EA_Data, mode, src_reg, S_WORD, &waru_l)) {
+  ULong waru_ul;
+  if (get_data_at_ea(EA_Data, mode, src_reg, S_WORD, &waru_ul)) {
     return true;
   }
-  Word waru = (Word)waru_l;
+  Word waru = (Word)waru_ul;
 
   if (waru == 0) {
     err68a("０で除算しました", __FILE__, __LINE__);
@@ -107,7 +105,7 @@ static bool Divs(char code1, char code2) {
     CCR_V_ON();
     return false;
   }
-  rd[dst_reg] = ((mod << 16) | (ans & 0xFFFF));
+  mpuregs.rd[dst_reg] = ((mod << 16) | (ans & 0xFFFF));
 
   CCR_V_OFF();
   if (ans < 0) {
@@ -129,20 +127,14 @@ static bool Divs(char code1, char code2) {
          false = 実行継続
 */
 static bool Or1(char code1, char code2) {
-  char size;
-  char mode;
-  char src_reg;
-  char dst_reg;
-  Long data;
-  Long src_data;
   Long work_mode;
-
-  size = ((code2 >> 6) & 0x03);
-  mode = ((code2 & 0x38) >> 3);
-  src_reg = ((code1 & 0x0E) >> 1);
-  dst_reg = (code2 & 0x07);
+  char size = ((code2 >> 6) & 0x03);
+  char mode = ((code2 & 0x38) >> 3);
+  char src_reg = ((code1 & 0x0E) >> 1);
+  char dst_reg = (code2 & 0x07);
 
   /* ソースのアドレッシングモードに応じた処理 */
+  ULong src_data;
   if (get_data_at_ea(EA_All, EA_DD, src_reg, size, &src_data)) {
     return true;
   }
@@ -154,6 +146,7 @@ static bool Or1(char code1, char code2) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableMemory, work_mode, dst_reg, size,
                            &data)) {
     return true;
@@ -185,24 +178,19 @@ static bool Or1(char code1, char code2) {
          false = 実行継続
 */
 static bool Or2(char code1, char code2) {
-  char size;
-  char mode;
-  char src_reg;
-  char dst_reg;
-  Long src_data;
-  Long data;
-
-  mode = ((code2 & 0x38) >> 3);
-  src_reg = (code2 & 0x07);
-  dst_reg = ((code1 & 0x0E) >> 1);
-  size = ((code2 >> 6) & 0x03);
+  char mode = ((code2 & 0x38) >> 3);
+  char src_reg = (code2 & 0x07);
+  char dst_reg = ((code1 & 0x0E) >> 1);
+  char size = ((code2 >> 6) & 0x03);
 
   /* ソースのアドレッシングモードに応じた処理 */
+  ULong src_data;
   if (get_data_at_ea(EA_Data, mode, src_reg, size, &src_data)) {
     return true;
   }
 
   /* デスティネーションのアドレッシングモードに応じた処理 */
+  ULong data;
   if (get_data_at_ea(EA_All, EA_DD, dst_reg, size, &data)) {
     return true;
   }
@@ -228,8 +216,8 @@ static bool Sbcd(UByte code1, UByte code2) {
   int dstReg = (code1 >> 1) & 7;
   int memToMem = code2 & 0x08;
 
-  Long srcVal = 0;
-  Long dstVal = 0;
+  ULong srcVal = 0;
+  ULong dstVal = 0;
 
   const int readMode = memToMem ? EA_AIPD : EA_DD;
   if (get_data_at_ea(EA_All, readMode, srcReg, S_BYTE, &srcVal)) return true;
@@ -277,12 +265,12 @@ Long SubBcd(Long x, Long y) {
  戻り値： true = 実行終了
          false = 実行継続
 */
-bool line8(char *pc_ptr) {
+bool line8(char* pc_ptr) {
   char code1, code2;
 
   code1 = *(pc_ptr++);
   code2 = *pc_ptr;
-  pc += 2;
+  mpuregs.pc += 2;
 
   if ((code2 & 0xC0) == 0xC0) {
     if ((code1 & 0x01) == 0)
@@ -298,4 +286,3 @@ bool line8(char *pc_ptr) {
   else
     return (Or2(code1, code2));
 }
-

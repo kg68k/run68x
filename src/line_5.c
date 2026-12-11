@@ -32,14 +32,14 @@
 static int Dbcc(char code1, char code2) {
   int reg = (code2 & 0x07);
   Word disp16 = imi_get_word();
-  UWord counter = (rd[reg] & 0xFFFF);
+  UWord counter = (mpuregs.rd[reg] & 0xFFFF);
 
   if (get_cond(code1 & 0x0F)) return false;
 
   counter--;
   SetDreg(reg, counter, S_WORD);
   if (counter != 0xFFFF) {
-    pc += extl(disp16) - 2;
+    mpuregs.pc += extl(disp16) - 2;
   }
   return false;
 }
@@ -77,12 +77,9 @@ static int Addq(char code1, char code2) {
   char size;
   char mode;
   char reg;
-  char src_data;
   int work_mode;
 
-  Long dest_data;
-
-  src_data = (code1 & 0x0E) >> 1;
+  ULong src_data = (code1 & 0x0E) >> 1;
   if (src_data == 0) src_data = 8;
   size = ((code2 >> 6) & 0x03);
   mode = (code2 & 0x38) >> 3;
@@ -102,6 +99,7 @@ static int Addq(char code1, char code2) {
     work_mode = mode;
   }
 
+  ULong dest_data;
   if (get_data_at_ea_noinc(EA_Variable, work_mode, reg, size, &dest_data)) {
     return true;
   }
@@ -138,11 +136,9 @@ static int Subq(char code1, char code2) {
   char size;
   char mode;
   char reg;
-  char src_data;
   int work_mode;
-  Long dest_data;
 
-  src_data = (code1 & 0x0E) >> 1;
+  ULong src_data = (code1 & 0x0E) >> 1;
   if (src_data == 0) src_data = 8;
   size = ((code2 >> 6) & 0x03);
   mode = (code2 & 0x38) >> 3;
@@ -162,6 +158,7 @@ static int Subq(char code1, char code2) {
     work_mode = mode;
   }
 
+  ULong dest_data;
   if (get_data_at_ea_noinc(EA_Variable, work_mode, reg, size, &dest_data)) {
     return true;
   }
@@ -199,7 +196,7 @@ bool line5(char* pc_ptr) {
 
   code1 = *(pc_ptr++);
   code2 = *pc_ptr;
-  pc += 2;
+  mpuregs.pc += 2;
 
   if ((code2 & 0xC0) == 0xC0) {
     if ((code2 & 0x38) == 0x08)

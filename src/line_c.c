@@ -29,20 +29,14 @@
          false = 実行継続
 */
 static bool And1(char code1, char code2) {
-  char size;
-  char mode;
-  char src_reg;
-  char dst_reg;
-  Long data;
   int work_mode;
-  Long src_data;
-
-  size = ((code2 >> 6) & 0x03);
-  mode = ((code2 & 0x38) >> 3);
-  src_reg = ((code1 & 0x0E) >> 1);
-  dst_reg = (code2 & 0x07);
+  char size = ((code2 >> 6) & 0x03);
+  char mode = ((code2 & 0x38) >> 3);
+  char src_reg = ((code1 & 0x0E) >> 1);
+  char dst_reg = (code2 & 0x07);
 
   /* ソースのアドレッシングモードに応じた処理 */
+  ULong src_data;
   if (get_data_at_ea(EA_All, EA_DD, src_reg, size, &src_data)) {
     return true;
   }
@@ -54,6 +48,7 @@ static bool And1(char code1, char code2) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableMemory, work_mode, dst_reg, size,
                            &data)) {
     return true;
@@ -85,24 +80,19 @@ static bool And1(char code1, char code2) {
          false = 実行継続
 */
 static bool And2(char code1, char code2) {
-  char size;
-  char mode;
-  char src_reg;
-  char dst_reg;
-  Long src_data;
-  Long data;
-
-  mode = ((code2 & 0x38) >> 3);
-  src_reg = (code2 & 0x07);
-  dst_reg = ((code1 & 0x0E) >> 1);
-  size = ((code2 >> 6) & 0x03);
+  char mode = ((code2 & 0x38) >> 3);
+  char src_reg = (code2 & 0x07);
+  char dst_reg = ((code1 & 0x0E) >> 1);
+  char size = ((code2 >> 6) & 0x03);
 
   /* ソースのアドレッシングモードに応じた処理 */
+  ULong src_data;
   if (get_data_at_ea(EA_Data, mode, src_reg, size, &src_data)) {
     return true;
   }
 
   /* デスティネーションのアドレッシングモードに応じた処理 */
+  ULong data;
   if (get_data_at_ea(EA_All, EA_DD, dst_reg, size, &data)) {
     return true;
   }
@@ -126,35 +116,33 @@ static bool And2(char code1, char code2) {
          false = 実行継続
 */
 static bool Exg(char code1, char code2) {
-  char mode;
-  Long tmp;
-
-  mode = ((code2 & 0xF8) >> 3);
+  char mode = ((code2 & 0xF8) >> 3);
   int src_reg = ((code1 & 0x0E) >> 1);
   int dst_reg = (code2 & 0x07);
+  ULong tmp;
 
   switch (mode) {
     case 0x08:
-      tmp = rd[src_reg];
-      rd[src_reg] = rd[dst_reg];
-      rd[dst_reg] = tmp;
+      tmp = mpuregs.rd[src_reg];
+      mpuregs.rd[src_reg] = mpuregs.rd[dst_reg];
+      mpuregs.rd[dst_reg] = tmp;
       break;
     case 0x09:
-      tmp = ra[src_reg];
-      ra[src_reg] = ra[dst_reg];
-      ra[dst_reg] = tmp;
+      tmp = mpuregs.ra[src_reg];
+      mpuregs.ra[src_reg] = mpuregs.ra[dst_reg];
+      mpuregs.ra[dst_reg] = tmp;
       break;
     case 0x11:
-      tmp = rd[src_reg];
-      rd[src_reg] = ra[dst_reg];
-      ra[dst_reg] = tmp;
+      tmp = mpuregs.rd[src_reg];
+      mpuregs.rd[src_reg] = mpuregs.ra[dst_reg];
+      mpuregs.ra[dst_reg] = tmp;
       break;
     default:
       return IllegalInstruction();
   }
 
 #ifdef TRACE
-  printf("trace: exg      PC=%06lX\n", pc);
+  printf("trace: exg      PC=%06lX\n", mpuregs.pc);
 #endif
 
   return false;
@@ -166,27 +154,24 @@ static bool Exg(char code1, char code2) {
          false = 実行継続
 */
 static bool Mulu(char code1, char code2) {
-  char src_reg;
-  char mode;
-  ULong ans;
-  Long src_data_l;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
-  mode = ((code2 & 0x38) >> 3);
-  src_reg = (code2 & 0x07);
+  char mode = ((code2 & 0x38) >> 3);
+  char src_reg = (code2 & 0x07);
   int dst_reg = ((code1 & 0x0E) >> 1);
-  UWord dst_data = (rd[dst_reg] & 0xFFFF);
+  UWord dst_data = (mpuregs.rd[dst_reg] & 0xFFFF);
 
   /* ソースのアドレッシングモードに応じた処理 */
-  if (get_data_at_ea(EA_Data, mode, src_reg, S_WORD, &src_data_l)) {
+  ULong src_data_ul;
+  if (get_data_at_ea(EA_Data, mode, src_reg, S_WORD, &src_data_ul)) {
     return true;
   }
-  UWord src_data = (UWord)src_data_l;
+  UWord src_data = (UWord)src_data_ul;
 
-  ans = src_data * dst_data;
-  rd[dst_reg] = ans;
+  ULong ans = src_data * dst_data;
+  mpuregs.rd[dst_reg] = ans;
 #ifdef TRACE
   printf("trace: mulu     src=%u PC=%06lX\n", src_data, save_pc);
 #endif
@@ -203,28 +188,25 @@ static bool Mulu(char code1, char code2) {
          false = 実行継続
 */
 static bool Muls(char code1, char code2) {
-  char src_reg;
-  char mode;
-  Long ans;
-  Long src_data_l;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
-  mode = ((code2 & 0x38) >> 3);
-  src_reg = (code2 & 0x07);
+  char mode = ((code2 & 0x38) >> 3);
+  char src_reg = (code2 & 0x07);
   int dst_reg = ((code1 & 0x0E) >> 1);
 
-  Word dst_data = (rd[dst_reg] & 0xFFFF);
+  Word dst_data = (mpuregs.rd[dst_reg] & 0xFFFF);
 
   /* ソースのアドレッシングモードに応じた処理 */
-  if (get_data_at_ea(EA_Data, mode, src_reg, S_WORD, &src_data_l)) {
+  ULong src_data_ul;
+  if (get_data_at_ea(EA_Data, mode, src_reg, S_WORD, &src_data_ul)) {
     return true;
   }
-  Word src_data = (Word)src_data_l;
+  Word src_data = (Word)src_data_ul;
 
-  ans = src_data * dst_data;
-  rd[dst_reg] = ans;
+  Long ans = src_data * dst_data;
+  mpuregs.rd[dst_reg] = ans;
 
 #ifdef TRACE
   printf("trace: muls     src=%d PC=%06lX\n", src_data, save_pc);
@@ -273,8 +255,8 @@ static bool Abcd(UByte code1, UByte code2) {
   int dstReg = (code1 >> 1) & 7;
   int memToMem = code2 & 0x08;
 
-  Long srcVal = 0;
-  Long dstVal = 0;
+  ULong srcVal = 0;
+  ULong dstVal = 0;
 
   const int readMode = memToMem ? EA_AIPD : EA_DD;
   if (get_data_at_ea(EA_All, readMode, srcReg, S_BYTE, &srcVal)) return true;
@@ -293,10 +275,10 @@ static bool Abcd(UByte code1, UByte code2) {
  戻り値： true = 実行終了
          false = 実行継続
 */
-bool linec(char *pc_ptr) {
+bool linec(char* pc_ptr) {
   char code1 = *(pc_ptr++);
   char code2 = *pc_ptr;
-  pc += 2;
+  mpuregs.pc += 2;
 
   if ((code1 & 0x01) == 0) {
     if ((code2 & 0xC0) == 0xC0) return Mulu(code1, code2);
@@ -307,4 +289,3 @@ bool linec(char *pc_ptr) {
   if ((code2 & 0x30) == 0x00) return Exg(code1, code2);
   return (And1(code1, code2));
 }
-

@@ -205,7 +205,7 @@ ULong EncodeHupair(int argc, char* argv[], const char* argv0, ULong parent,
   Setblock(m.address, consumed);
 
   // コマンドライン先頭(文字列長のアドレス)を返す
-  return m.address + (ULong)sizeof(hupairMark);
+  return (ULong)m.address + (ULong)sizeof(hupairMark);
 }
 
 bool IsCompliantWithHupair(ULong base, ULong size, ULong entry) {

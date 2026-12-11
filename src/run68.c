@@ -41,15 +41,11 @@ ULong DefaultExceptionHandler[256];
 EXEC_INSTRUCTION_INFO OP_info;
 FILEINFO finfo[FILE_MAX];
 const char size_char[3] = {'b', 'w', 'l'};
-Long ra[8];
-Long rd[8];
-Long usp;
-Long pc;
-UWord sr;
-Long superjsr_ret;
+MpuRegs mpuregs;
+ULong superjsr_ret;
 Long psp[NEST_MAX];
-Long nest_pc[NEST_MAX];
-Long nest_sp[NEST_MAX];
+ULong nest_pc[NEST_MAX];
+ULong nest_sp[NEST_MAX];
 unsigned int nest_cnt;
 jmp_buf jmp_when_abort;
 UWord cwatchpoint = 0x4afc;
@@ -156,20 +152,20 @@ static int exec_notrap(bool* restart) {
     OP_info.wmem = 0;
     OP_info.wsize = 'N';
     OP_info.mnemonic[0] = 0;
-    if (superjsr_ret == pc) {
+    if (superjsr_ret == mpuregs.pc) {
       SR_S_OFF();
       superjsr_ret = 0;
     }
-    if (settings.trapPc != 0 && (ULong)pc == settings.trapPc) {
+    if (settings.trapPc != 0 && mpuregs.pc == settings.trapPc) {
       printFmt("(run68) breakpoint:MPUがアドレス$%08xの命令を実行しました。\n",
-               pc);
+               mpuregs.pc);
       settings.debug = true;
       if (stepcount != 0) {
         printFmt("(run68) breakpoint:%d counts left.\n", stepcount);
         stepcount = 0;
       }
     } else if (cwatchpoint != 0x4afc) {
-      Span mem = GetReadableMemorySuper(pc, 2);
+      Span mem = GetReadableMemorySuper(mpuregs.pc, 2);
       if (mem.bufptr && cwatchpoint == PeekW(mem.bufptr)) {
         printFmt("(run68) watchpoint:MPUが命令$%04xを実行しました。\n",
                  cwatchpoint);
@@ -206,13 +202,13 @@ static int exec_notrap(bool* restart) {
         settings.debug = true;
       }
     }
-    if (pc & 1) {
-      err68b("アドレスエラーが発生しました", pc, OPBuf_getentry(0)->pc);
+    if (mpuregs.pc & 1) {
+      err68b("アドレスエラーが発生しました", mpuregs.pc, OPBuf_getentry(0)->pc);
       break;
     }
   NextInstruction:
     /* PCの値を保存する */
-    OP_info.pc = pc;
+    OP_info.pc = mpuregs.pc;
     if (setjmp(jmp_when_abort) != 0) {
       settings.debug = true;
       continue;
@@ -228,7 +224,7 @@ static int exec_notrap(bool* restart) {
     OPBuf_insert(&OP_info);
   } while (cont_flag);
 EndOfFunc:
-  return rd[0];
+  return mpuregs.rd[0];
 }
 
 static void init_fileinfo(int fileno, FileOpenMode mode) {
@@ -471,11 +467,11 @@ Restart:
     print("プロセス用のメモリを確保できません\n");
     return EXIT_FAILURE;
   }
-  const ULong programPsp = child.address - SIZEOF_MEMBLK;
+  const ULong programPsp = (ULong)child.address - SIZEOF_MEMBLK;
 
   /* プログラムをメモリに読み込む */
   Long prog_size = 0;  // プログラムサイズ(bss含む)
-  Long prog_size2 = child.address + child.length;
+  Long prog_size2 = (ULong)child.address + child.length;
   const Long entryAddress =
       prog_read(fp, fname, programPsp + SIZEOF_PSP, &prog_size, &prog_size2,
                 print, EXEC_TYPE_DEFAULT);
@@ -495,39 +491,40 @@ Restart:
   }
 
   const ProgramSpec progSpec = {prog_size2, prog_size - prog_size2};
-  BuildPsp(programPsp, humanEnv, cmdline, sr, humanPsp, &progSpec, &hpn);
+  BuildPsp(programPsp, humanEnv, cmdline, mpuregs.sr, humanPsp, &progSpec,
+           &hpn);
 
   init_all_fileinfo();
 
   /* レジスタに値を設定 */
-  pc = entryAddress;
-  ra[0] = programPsp;
-  ra[1] =
+  mpuregs.pc = entryAddress;
+  mpuregs.ra[0] = programPsp;
+  mpuregs.ra[1] =
       programPsp + SIZEOF_PSP + prog_size;  // プログラムの終わり+1のアドレス
-  ra[2] = cmdline;                          // コマンドラインのアドレス
-  ra[3] = humanEnv;                         // 環境のアドレス
-  ra[4] = pc;                               // 実行開始アドレス
-  ra[7] = stackBottom;
+  mpuregs.ra[2] = cmdline;                  // コマンドラインのアドレス
+  mpuregs.ra[3] = humanEnv;                 // 環境のアドレス
+  mpuregs.ra[4] = mpuregs.pc;               // 実行開始アドレス
+  mpuregs.ra[7] = stackBottom;
 
   /* 実行 */
   psp[nest_cnt] = programPsp;
   superjsr_ret = 0;
-  usp = 0;
+  mpuregs.usp = 0;
   int ret = exec_notrap(&restart);
 
   /* 終了 */
   if (settings.traceFunc) {
-    printf("d0-7=%08x", rd[0]);
+    printf("d0-7=%08x", mpuregs.rd[0]);
     for (i = 1; i < 8; i++) {
-      printf(",%08x", rd[i]);
+      printf(",%08x", mpuregs.rd[i]);
     }
     printf("\n");
-    printf("a0-7=%08x", ra[0]);
+    printf("a0-7=%08x", mpuregs.ra[0]);
     for (i = 1; i < 8; i++) {
-      printf(",%08x", ra[i]);
+      printf(",%08x", mpuregs.ra[i]);
     }
     printf("\n");
-    printf("  pc=%08x    sr=%04x\n", pc, sr);
+    printf("  pc=%08x    sr=%04x\n", mpuregs.pc, mpuregs.sr);
   }
 
   FreeMachineMemory();
@@ -547,4 +544,3 @@ void printFmt(const char* fmt, ...) {
   vfprintf(stderr, fmt, ap);
   va_end(ap);
 }
-

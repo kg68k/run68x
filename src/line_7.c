@@ -29,21 +29,20 @@
  戻り値： true = 実行終了
          false = 実行継続
 */
-bool line7(char *pc_ptr) {
+bool line7(char* pc_ptr) {
   char code = *(pc_ptr++);
-  pc += 2;
+  mpuregs.pc += 2;
   if ((code & 0x01) != 0) return IllegalInstruction();
 
   int reg = (code >> 1) & 0x07;
-  rd[reg] = extbl((Byte)*pc_ptr);
+  mpuregs.rd[reg] = extbl((Byte)*pc_ptr);
 
   /* フラグの変化 */
-  general_conditions(rd[reg], S_LONG);
+  general_conditions(mpuregs.rd[reg], S_LONG);
 
 #ifdef TRACE
-  printf("trace: moveq    src=%d PC=%06lX\n", data, pc);
+  printf("trace: moveq    src=%d PC=%06lX\n", data, mpuregs.pc);
 #endif
 
   return false;
 }
-

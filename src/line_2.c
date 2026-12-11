@@ -34,12 +34,11 @@ bool line2(char* pc_ptr) {
   char src_reg;
   char dst_reg;
   char code1, code2;
-  Long src_data;
   int size;
 
   code1 = *(pc_ptr++);
   code2 = *pc_ptr;
-  pc += 2;
+  mpuregs.pc += 2;
   dst_reg = ((code1 & 0x0E) >> 1);
   dst_mode = (((code1 & 0x01) << 2) | ((code2 >> 6) & 0x03));
   src_mode = ((code2 & 0x38) >> 3);
@@ -63,6 +62,8 @@ bool line2(char* pc_ptr) {
   /* ソースのアドレッシングモードに応じた処理 */
   if (src_mode == EA_AD && size == S_BYTE)
     return IllegalInstruction();  // MOVE.B An,<ea>は不可
+
+  ULong src_data;
   if (get_data_at_ea(EA_All, src_mode, src_reg, size, &src_data)) return true;
 
   /* movea 実効時の処理 */

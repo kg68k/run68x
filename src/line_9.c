@@ -28,9 +28,8 @@ static bool Suba(char code1, char code2) {
   char mode;
   char src_reg;
   char size;
-  Long src_data;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
   int dst_reg = ((code1 & 0x0E) >> 1);
@@ -43,12 +42,13 @@ static bool Suba(char code1, char code2) {
 
   /* ソースのアドレッシングモードに応じた処理 */
   if (size == S_BYTE) return IllegalInstruction();  // SUBA.B <ea>,Anは不可
-  if (get_data_at_ea(EA_All, mode, src_reg, size, &src_data)) return true;
 
+  ULong src_data;
+  if (get_data_at_ea(EA_All, mode, src_reg, size, &src_data)) return true;
   if (size == S_WORD) src_data = extl(src_data);
 
   // sub演算
-  ra[dst_reg] -= src_data;
+  mpuregs.ra[dst_reg] -= src_data;
 
 #ifdef TRACE
   printf("trace: suba.%c   src=%d PC=%06lX\n", size_char[size], src_data,
@@ -63,7 +63,7 @@ static bool SubxMem(char code1, char code2) {
   int dst_reg = ((code1 & 0x0E) >> 1);
   char size = ((code2 >> 6) & 0x03);
 
-  Long src_data, dst_data;
+  ULong src_data, dst_data;
   if (get_data_at_ea(EA_All, EA_AIPD, src_reg, size, &src_data) ||
       get_data_at_ea(EA_All, EA_AIPD, dst_reg, size, &dst_data)) {
     return true;
@@ -89,8 +89,8 @@ static bool Subx(char code1, char code2) {
   int dst_reg = ((code1 & 0x0E) >> 1);
   char size = ((code2 >> 6) & 0x03);
 
-  Long src_data = rd[src_reg];
-  Long dst_data = rd[dst_reg];
+  Long src_data = mpuregs.rd[src_reg];
+  Long dst_data = mpuregs.rd[dst_reg];
 
   bool save_z = CCR_Z_REF() != 0 ? true : false;
   Long result = dst_data - src_data - (CCR_X_REF() ? 1 : 0);
@@ -106,19 +106,13 @@ static bool Subx(char code1, char code2) {
          false = 実行継続
 */
 static bool Sub1(char code1, char code2) {
-  char size;
-  char mode;
-  char src_reg;
-  char dst_reg;
   int work_mode;
-  Long src_data;
-  Long dest_data;
+  char mode = ((code2 & 0x38) >> 3);
+  char src_reg = ((code1 & 0x0E) >> 1);
+  char dst_reg = (code2 & 0x07);
+  char size = ((code2 >> 6) & 0x03);
 
-  mode = ((code2 & 0x38) >> 3);
-  src_reg = ((code1 & 0x0E) >> 1);
-  dst_reg = (code2 & 0x07);
-  size = ((code2 >> 6) & 0x03);
-
+  ULong src_data;
   if (get_data_at_ea(EA_All, EA_DD, src_reg, size, &src_data)) {
     return true;
   }
@@ -130,13 +124,14 @@ static bool Sub1(char code1, char code2) {
     work_mode = mode;
   }
 
+  ULong dest_data;
   if (get_data_at_ea_noinc(EA_VariableMemory, work_mode, dst_reg, size,
                            &dest_data)) {
     return true;
   }
 
 #ifdef TEST_CCR
-  short before = sr & 0x1f;
+  short before = mpuregs.sr & 0x1f;
 #endif
 
   /* Sub演算 */
@@ -172,8 +167,6 @@ static bool Sub2(char code1, char code2) {
   char size;
   char mode;
   char src_reg;
-  Long src_data;
-  Long dest_data;
 
   mode = ((code2 & 0x38) >> 3);
   src_reg = (code2 & 0x07);
@@ -182,25 +175,27 @@ static bool Sub2(char code1, char code2) {
 
   if (mode == EA_AD && size == S_BYTE)
     return IllegalInstruction();  // SUB.B An,Dnは不可
+  ULong src_data;
   if (get_data_at_ea(EA_All, mode, src_reg, size, &src_data)) return true;
 
-  /* レジスタへの格納である為、Long
-   * で値を得ておかないと、格納時に上位ワードを破壊してしまう */
-  if (get_data_at_ea(EA_All, EA_DD, dst_reg, S_LONG /*size*/, &dest_data)) {
+  // レジスタへの格納である為、Longで値を得ておかないと、
+  // 格納時に上位ワードを破壊してしまう
+  ULong dest_data;
+  if (get_data_at_ea(EA_All, EA_DD, dst_reg, S_LONG, &dest_data)) {
     return true;
   }
 
 #ifdef TEST_CCR
-  short before = sr & 0x1f;
+  short before = mpuregs.sr & 0x1f;
 #endif
 
   SetDreg(dst_reg, dest_data - src_data, size);
 
   /* フラグの変化 */
-  sub_conditions(src_data, dest_data, rd[dst_reg], size, true);
+  sub_conditions(src_data, dest_data, mpuregs.rd[dst_reg], size, true);
 
 #ifdef TEST_CCR
-  check("sub2", src_data, dest_data, rd[dst_reg], size, before);
+  check("sub2", src_data, dest_data, mpuregs.rd[dst_reg], size, before);
 #endif
 
   return false;
@@ -211,10 +206,10 @@ static bool Sub2(char code1, char code2) {
  戻り値： true = 実行終了
          false = 実行継続
 */
-bool line9(char *pc_ptr) {
+bool line9(char* pc_ptr) {
   char code1 = *(pc_ptr++);
   char code2 = *pc_ptr;
-  pc += 2;
+  mpuregs.pc += 2;
 
   if ((code2 & 0xC0) == 0xC0) return Suba(code1, code2);
 
@@ -227,4 +222,3 @@ bool line9(char *pc_ptr) {
 
   return Sub2(code1, code2);
 }
-

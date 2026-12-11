@@ -1,5 +1,5 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2024 TcbnErik
+// Copyright (C) 2026 TcbnErik
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -50,7 +50,7 @@ static DBL ToDbl(ULong d0, ULong d1) {
   return dbl;
 }
 
-static int AbsDbl(DBL *dbl) {
+static int AbsDbl(DBL* dbl) {
   int sign = dbl->c[DBL_C_SIGN] >> 7;
   dbl->c[DBL_C_SIGN] &= 0x7f;
   return sign;
@@ -70,10 +70,10 @@ static FPDataType GetFPDataType(DBL dbl) {
   return FPTYPE_NORMALIZED;
 }
 
-static void SetCcr(int f) { sr = (sr & SR_MASK) | f; }
+static void SetCcr(int f) { mpuregs.sr = (mpuregs.sr & SR_MASK) | f; }
 
 // FPACK __STOH (0xfe12)
-ULong FefuncStoh(Long *pA0) {
+ULong FefuncStoh(ULong* pA0) {
   ULong result = 0;
   bool nodigit = true;
   ULong c;
@@ -110,16 +110,16 @@ static int fconvert(double d, ULong adr, int ndigit, size_t maxlen) {
 
   // "0." + 小数部(1.0未満)
   if (fmt[0] == '0' && fmt[1] == '.') {
-    char *decpart = fmt + 2;
-    char *p = decpart;
+    char* decpart = fmt + 2;
+    char* p = decpart;
     while (*p == '0') p += 1;  // "0."と小数部先頭の"0"を取り除く
-    char *eos = decpart + ndigit;
+    char* eos = decpart + ndigit;
     *eos = '\0';
     WriteStringSuper(adr, (p < eos) ? p : eos);
     return decpart - p;
   }
 
-  char *point = strchr(fmt, '.');
+  char* point = strchr(fmt, '.');
   // 整数部 + "." + 小数部
   if (point != NULL) {
     point[ndigit + 1] = '\0';
@@ -139,7 +139,7 @@ static int fconvert(double d, ULong adr, int ndigit, size_t maxlen) {
 }
 
 // FPACK __FCVT (0xfe25)
-void FefuncFcvt(Long *pD0, Long *pD1, ULong ndigit, ULong adr) {
+void FefuncFcvt(ULong* pD0, ULong* pD1, ULong ndigit, ULong adr) {
   const size_t maxlen = 255;
 
   DBL dbl = ToDbl(*pD0, *pD1);

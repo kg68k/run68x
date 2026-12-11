@@ -29,22 +29,22 @@
 
 NORETURN void run68_abort(Long adr);
 
-static bool linea(char *pc_ptr) {
+static bool linea(char* pc_ptr) {
   short save_s = SR_S_REF();
   SR_S_ON();
 
   ULong adr = mem_get(VECNO_ALINE * 4, S_LONG);
   if (adr != DefaultExceptionHandler[VECNO_ALINE]) {
-    ra[7] -= 4;
-    mem_set(ra[7], pc, S_LONG);
-    ra[7] -= 2;
-    mem_set(ra[7], sr, S_WORD);
-    pc = adr;
+    mpuregs.ra[7] -= 4;
+    mem_set(mpuregs.ra[7], mpuregs.pc, S_LONG);
+    mpuregs.ra[7] -= 2;
+    mem_set(mpuregs.ra[7], mpuregs.sr, S_WORD);
+    mpuregs.pc = adr;
     return false;
   }
 
   if (save_s == 0) SR_S_OFF();
-  pc += 2;
+  mpuregs.pc += 2;
   err68("A系列割り込みを実行しました");
 }
 
@@ -54,12 +54,12 @@ static bool linea(char *pc_ptr) {
          false = 実行継続
 */
 bool prog_exec() {
-  Span mem = GetReadableMemory(pc, 2);
+  Span mem = GetReadableMemory(mpuregs.pc, 2);
   if (!mem.bufptr) {
     err68("命令読み込み時にバスエラーが発生しました");
     return true;
   }
-  char *pc_ptr = mem.bufptr;
+  char* pc_ptr = mem.bufptr;
 
   /* 上位4ビットで命令を振り分ける */
   switch (*pc_ptr >> 4) {
@@ -166,8 +166,8 @@ bool get_cond(char cond) {
   return false;
 }
 
-static int begin_undefined(const char *s) {
-  const char *u = "未定義";
+static int begin_undefined(const char* s) {
+  const char* u = "未定義";
   return memcmp(s, u, strlen(u)) == 0;
 }
 
@@ -175,12 +175,13 @@ static int begin_undefined(const char *s) {
  　機能：実行時エラーメッセージを表示する
  戻り値：なし
 */
-void err68(const char *mes) {
+void err68(const char* mes) {
   OPBuf_insert(&OP_info);
-  printFmt("run68 exec error: %s PC=%06X\n", mes, pc);
-  if (begin_undefined(mes)) printFmt("code = %08X\n", mem_get(pc - 4, S_LONG));
+  printFmt("run68 exec error: %s PC=%06X\n", mes, mpuregs.pc);
+  if (begin_undefined(mes))
+    printFmt("code = %08X\n", mem_get(mpuregs.pc - 4, S_LONG));
   OPBuf_display(10);
-  run68_abort(pc);
+  run68_abort(mpuregs.pc);
 }
 
 /*
@@ -190,13 +191,14 @@ void err68(const char *mes) {
          int    line  <in>    行番号
  戻り値：なし
 */
-void err68a(const char *mes, char *file, int line) {
+void err68a(const char* mes, char* file, int line) {
   OPBuf_insert(&OP_info);
-  printFmt("run68 exec error: %s PC=%06X\n", mes, pc);
+  printFmt("run68 exec error: %s PC=%06X\n", mes, mpuregs.pc);
   printFmt("\tAt %s:%d\n", file, line);
-  if (begin_undefined(mes)) printFmt("code = %08X\n", mem_get(pc - 4, S_LONG));
+  if (begin_undefined(mes))
+    printFmt("code = %08X\n", mem_get(mpuregs.pc - 4, S_LONG));
   OPBuf_display(10);
-  run68_abort(pc);
+  run68_abort(mpuregs.pc);
 }
 
 /*
@@ -206,7 +208,7 @@ void err68a(const char *mes, char *file, int line) {
          Long   ppc  <in>    一つ前に実行した命令のプログラムカウンタ
    戻り値：なし
 */
-void err68b(char *mes, Long pc, Long ppc) {
+void err68b(char* mes, ULong pc, Long ppc) {
   OPBuf_insert(&OP_info);
   printFmt("run68 exec error: %s PC=%06X\n", mes, pc);
   printFmt("PC of previous op code: PC=%06X\n", ppc);
@@ -216,27 +218,27 @@ void err68b(char *mes, Long pc, Long ppc) {
 }
 
 bool IllegalInstruction(void) {
-  pc -= 2;  // 呼び出し元で pc += 2; しているので戻す
+  mpuregs.pc -= 2;  // 呼び出し元で pc += 2; しているので戻す
 
   ULong vec = ReadULongSuper(VECNO_ILLEGAL * 4);
   if (DefaultExceptionHandler[VECNO_ILLEGAL] != vec) {
-    UWord saveSr = sr;
+    UWord saveSr = mpuregs.sr;
     SR_S_ON();
-    ra[7] -= 4;
-    WriteULongSuper(ra[7], pc);
-    ra[7] -= 2;
-    WriteUWordSuper(ra[7], saveSr);
-    pc = vec;
+    mpuregs.ra[7] -= 4;
+    WriteULongSuper(mpuregs.ra[7], mpuregs.pc);
+    mpuregs.ra[7] -= 2;
+    WriteUWordSuper(mpuregs.ra[7], saveSr);
+    mpuregs.pc = vec;
     return false;
   }
 
   OPBuf_insert(&OP_info);
-  UWord code = ReadUWordSuper(pc);
+  UWord code = ReadUWordSuper(mpuregs.pc);
   printFmt(
-      "run68 exec error: 不当な命令を実行しました PC=$%08x, code = $%04x\n", pc,
-      code);
+      "run68 exec error: 不当な命令を実行しました PC=$%08x, code = $%04x\n",
+      mpuregs.pc, code);
   OPBuf_display(10);
-  run68_abort(pc);
+  run68_abort(mpuregs.pc);
 
   // not reached
 }
@@ -251,17 +253,17 @@ void run68_abort(Long adr) {
 
 #ifdef TRACE
   int i;
-  printf("d0-7=%08lx", rd[0]);
+  printf("d0-7=%08lx", mpuregs.rd[0]);
   for (i = 1; i < 8; i++) {
-    printf(",%08lx", rd[i]);
+    printf(",%08lx", mpuregs.rd[i]);
   }
   printf("\n");
-  printf("a0-7=%08lx", ra[0]);
+  printf("a0-7=%08lx", mpuregs.ra[0]);
   for (i = 1; i < 8; i++) {
-    printf(",%08lx", ra[i]);
+    printf(",%08lx", mpuregs.ra[i]);
   }
   printf("\n");
-  printf("  pc=%08lx    sr=%04x\n", pc, sr);
+  printf("  pc=%08lx    sr=%04x\n", mpuregs.pc, mpuregs.sr);
 #endif
   longjmp(jmp_when_abort, 2);
 }
@@ -349,7 +351,7 @@ static EXEC_INSTRUCTION_INFO entry[MAX_OPBUF];
    戻り値：
      なし。
 */
-void OPBuf_insert(const EXEC_INSTRUCTION_INFO *op) {
+void OPBuf_insert(const EXEC_INSTRUCTION_INFO* op) {
   if (num_entries < MAX_OPBUF) {
     num_entries++;
   }
@@ -390,7 +392,7 @@ int OPBuf_numentries() { return num_entries; }
     戻り値：
       EXEC_INSTRUCTION_INFO*  命令情報へのポインタ
 */
-const EXEC_INSTRUCTION_INFO *OPBuf_getentry(int no) {
+const EXEC_INSTRUCTION_INFO* OPBuf_getentry(int no) {
   int p;
   if (no < 0 || num_entries <= no) return NULL;
   p = current_p - no - 1;
@@ -418,17 +420,17 @@ void OPBuf_display(int n) {
       "-------------------------------------------------------\n");
   for (i = n - 1; 0 <= i; i--) {
     char hex[128];
-    const EXEC_INSTRUCTION_INFO *op = OPBuf_getentry(i);
+    const EXEC_INSTRUCTION_INFO* op = OPBuf_getentry(i);
 
-    Long addr = op->pc;
-    Long naddr;
-    const char *s = disassemble(addr, &naddr);
+    ULong addr = op->pc;
+    ULong naddr;
+    const char* s = disassemble(addr, &naddr);
     sprintf(hex, "$%08x ", addr);
     if (addr == naddr) naddr += 2;
 
     Span mem = GetReadableMemory(addr, naddr - addr);
     if (mem.bufptr) {
-      for (char *p = mem.bufptr; addr < naddr; p += 2) {
+      for (char* p = mem.bufptr; addr < naddr; p += 2) {
         sprintf(hex + strlen(hex), "%04x ", PeekW(p));
         addr += 2;
       }
@@ -444,4 +446,3 @@ void OPBuf_display(int n) {
     printFmt("%s%s\n", hex, s ? s : "\?\?\?\?");
   }
 }
-
