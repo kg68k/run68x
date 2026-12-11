@@ -29,20 +29,20 @@
  戻り値： true = 実行終了
          false = 実行継続
 */
-bool line6(char *pc_ptr) {
+bool line6(char* pc_ptr) {
   int cond = (*pc_ptr & 0x0f);
   Byte disp8 = *(pc_ptr + 1);
-  pc += 2;
+  mpuregs.pc += 2;
 
   if (cond == 0x01) {  // bsr
-    ra[7] -= 4;
+    mpuregs.ra[7] -= 4;
     if (disp8 == 0) {
       Word disp16 = imi_get_word();
-      mem_set(ra[7], pc, S_LONG);
-      pc += extl(disp16) - 2;
+      mem_set(mpuregs.ra[7], mpuregs.pc, S_LONG);
+      mpuregs.pc += extl(disp16) - 2;
     } else {
-      mem_set(ra[7], pc, S_LONG);
-      pc += extbl(disp8);
+      mem_set(mpuregs.ra[7], mpuregs.pc, S_LONG);
+      mpuregs.pc += extbl(disp8);
     }
     return false;
   }
@@ -50,13 +50,13 @@ bool line6(char *pc_ptr) {
   if (get_cond(cond)) {
     if (disp8 == 0) {
       Word disp16 = imi_get_word();
-      pc += extl(disp16) - 2;
+      mpuregs.pc += extl(disp16) - 2;
     } else {
-      pc += extbl(disp8);
+      mpuregs.pc += extbl(disp8);
     }
   } else {
     // Bcc.W の分岐不成立ならワードディスプレースメントを飛ばす
-    if (disp8 == 0) pc += 2;
+    if (disp8 == 0) mpuregs.pc += 2;
   }
 
   return false;

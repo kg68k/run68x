@@ -21,7 +21,7 @@
 #include "run68.h"
 
 #ifdef TEST_CCR
-static void ccr2bitmap(UWord ccr, char *bitmap) {
+static void ccr2bitmap(UWord ccr, char* bitmap) {
   int i;
   int j = 0;
 
@@ -38,13 +38,13 @@ static void ccr2bitmap(UWord ccr, char *bitmap) {
   bitmap[j] = '\0';
 }
 
-void check(char *mode, Long src, Long dest, Long result, int size,
+void check(char* mode, Long src, Long dest, Long result, int size,
            short before) {
   char befstr[9];
   char aftstr[9];
 
   ccr2bitmap(before, befstr);
-  ccr2bitmap(sr, aftstr);
+  ccr2bitmap(mpuregs.sr, aftstr);
 
   printf("%s: 0x%08x 0x%08x 0x%08x %1d %8s %8s\n", mode, src, dest, result,
          size, befstr, aftstr);
@@ -325,4 +325,3 @@ void neg_conditions(Long dest, Long result, int size, bool zero_flag) {
     CCR_N_OFF();
   }
 }
-

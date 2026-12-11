@@ -40,20 +40,19 @@ static bool Lea(char code1, char code2) {
   char mode;
   char src_reg;
   int dst_reg;
-  Long save_pc;
 
-  save_pc = pc;
+  ULong save_pc = mpuregs.pc;
   mode = ((code2 & 0x38) >> 3);
   src_reg = (code2 & 0x07);
   dst_reg = ((code1 & 0x0E) >> 1);
 
   /* ソースのアドレッシングモードに応じた処理 */
-  if (get_ea(save_pc, EA_Control, mode, src_reg, &(ra[dst_reg]))) {
+  if (get_ea(save_pc, EA_Control, mode, src_reg, &(mpuregs.ra[dst_reg]))) {
     return true;
   }
 
 #ifdef TRACE
-  printf("trace: lea      src=%d PC=%06lX\n", ra[dst_reg], save_pc);
+  printf("trace: lea      src=%d PC=%06lX\n", mpuregs.ra[dst_reg], save_pc);
 #endif
 
   return false;
@@ -70,13 +69,13 @@ static bool Link(char code) {
   int reg = (code & 0x07);
   len = (short)imi_get(S_WORD);
 
-  ra[7] -= 4;
-  mem_set(ra[7], ra[reg], S_LONG);
-  ra[reg] = ra[7];
-  ra[7] += len;
+  mpuregs.ra[7] -= 4;
+  mem_set(mpuregs.ra[7], mpuregs.ra[reg], S_LONG);
+  mpuregs.ra[reg] = mpuregs.ra[7];
+  mpuregs.ra[7] += len;
 
 #ifdef TRACE
-  printf("trace: link     len=%d PC=%06lX\n", len, pc - 2);
+  printf("trace: link     len=%d PC=%06lX\n", len, mpuregs.pc - 2);
 #endif
 
   return false;
@@ -90,12 +89,12 @@ static bool Link(char code) {
 static bool Unlk(char code) {
   int reg = (code & 0x07);
 
-  ra[7] = ra[reg];
-  ra[reg] = mem_get(ra[7], S_LONG);
-  ra[7] += 4;
+  mpuregs.ra[7] = mpuregs.ra[reg];
+  mpuregs.ra[reg] = mem_get(mpuregs.ra[7], S_LONG);
+  mpuregs.ra[7] += 4;
 
 #ifdef TRACE
-  printf("trace: unlk     PC=%06lX\n", pc);
+  printf("trace: unlk     PC=%06lX\n", mpuregs.pc);
 #endif
 
   return false;
@@ -107,7 +106,6 @@ static bool Unlk(char code) {
          false = 実行継続
 */
 static bool Tas(char code) {
-  Long data;
   int work_mode;
 
   char mode = ((code & 0x38) >> 3);
@@ -122,6 +120,7 @@ static bool Tas(char code) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, S_BYTE, &data)) {
     return true;
   }
@@ -152,18 +151,14 @@ static bool Tas(char code) {
          false = 実行継続
 */
 static bool Tst(char code) {
-  char size;
-  char mode;
-  char reg;
-  Long data;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
+  char size = ((code >> 6) & 0x03);
+  char mode = ((code & 0x38) >> 3);
+  char reg = (code & 0x07);
 
-  size = ((code >> 6) & 0x03);
-  mode = ((code & 0x38) >> 3);
-  reg = (code & 0x07);
-
+  ULong data;
   if (get_data_at_ea(EA_VariableData, mode, reg, size, &data)) {
     return true;
   }
@@ -184,21 +179,17 @@ static bool Tst(char code) {
          false = 実行継続
 */
 static bool Pea(char code) {
-  char mode;
-  char reg;
-  Long data;
-  Long save_pc;
+  ULong save_pc = mpuregs.pc;
+  char mode = ((code & 0x38) >> 3);
+  char reg = (code & 0x07);
 
-  save_pc = pc;
-  mode = ((code & 0x38) >> 3);
-  reg = (code & 0x07);
-
+  ULong data;
   if (get_ea(save_pc, EA_Control, mode, reg, &data)) {
     return true;
   }
 
-  ra[7] -= 4;
-  mem_set(ra[7], data, S_LONG);
+  mpuregs.ra[7] -= 4;
+  mem_set(mpuregs.ra[7], data, S_LONG);
 
 #ifdef TRACE
   printf("trace: pea      src=%d PC=%06lX\n", data, save_pc);
@@ -213,18 +204,16 @@ static bool Pea(char code) {
          false = 実行継続
 */
 static bool Movem_f(char code) {
-  Long mem_adr;
   char mode;
   int reg;
   char size;
   char size2;
   short rlist;
   short mask = 1;
-  Long save_pc;
   int i;
   int work_mode;
 
-  save_pc = pc;
+  ULong save_pc = mpuregs.pc;
   if ((code & 0x40) != 0) {
     size = S_LONG;
     size2 = 4;
@@ -245,6 +234,7 @@ static bool Movem_f(char code) {
   }
 
   /* アドレッシングモードに応じた処理 */
+  ULong mem_adr;
   if (get_ea(save_pc, EA_PreDecriment, work_mode, reg, &mem_adr)) {
     return true;
   }
@@ -253,18 +243,18 @@ static bool Movem_f(char code) {
     // アドレスレジスタの退避
     for (i = 7; i >= 0; i--, mask <<= 1) {
       if ((rlist & mask) != 0) {
-        ra[reg] -= size2;
+        mpuregs.ra[reg] -= size2;
         mem_adr -= size2;
-        mem_set(mem_adr, ra[i], size);
+        mem_set(mem_adr, mpuregs.ra[i], size);
       }
     }
 
     // データレジスタの退避
     for (i = 7; i >= 0; i--, mask <<= 1) {
       if ((rlist & mask) != 0) {
-        ra[reg] -= size2;
+        mpuregs.ra[reg] -= size2;
         mem_adr -= size2;
-        mem_set(mem_adr, rd[i], size);
+        mem_set(mem_adr, mpuregs.rd[i], size);
       }
     }
 
@@ -272,7 +262,7 @@ static bool Movem_f(char code) {
     // データレジスタの退避
     for (i = 0; i <= 7; i++, mask <<= 1) {
       if ((rlist & mask) != 0) {
-        mem_set(mem_adr, rd[i], size);
+        mem_set(mem_adr, mpuregs.rd[i], size);
         mem_adr += size2;
       }
     }
@@ -280,7 +270,7 @@ static bool Movem_f(char code) {
     // アドレスレジスタの退避
     for (i = 0; i <= 7; i++, mask <<= 1) {
       if ((rlist & mask) != 0) {
-        mem_set(mem_adr, ra[i], size);
+        mem_set(mem_adr, mpuregs.ra[i], size);
         mem_adr += size2;
       }
     }
@@ -315,8 +305,8 @@ static bool Movem_t(char code) {
   int work_mode = (mode == MD_AIPI) ? MD_AI : mode;
 
   /* アドレッシングモードに応じた処理 */
-  Long mem_adr;
-  if (get_ea(pc, EA_PostIncrement, work_mode, reg, &mem_adr)) {
+  ULong mem_adr;
+  if (get_ea(mpuregs.pc, EA_PostIncrement, work_mode, reg, &mem_adr)) {
     return true;
   }
 
@@ -325,8 +315,8 @@ static bool Movem_t(char code) {
   int i;
   for (i = 0; i <= 7; i++, mask <<= 1) {
     if ((rlist & mask) != 0) {
-      rd[i] =
-          isWord ? extl(mem_get(mem_adr, S_WORD)) : mem_get(mem_adr, S_LONG);
+      mpuregs.rd[i] = isWord ? extl(mem_get(mem_adr, S_WORD))
+                             : (ULong)mem_get(mem_adr, S_LONG);
       mem_adr += size2;
     }
   }
@@ -334,8 +324,8 @@ static bool Movem_t(char code) {
   // アドレスレジスタの復帰
   for (i = 0; i <= 7; i++, mask <<= 1) {
     if ((rlist & mask) != 0) {
-      ra[i] =
-          isWord ? extl(mem_get(mem_adr, S_WORD)) : mem_get(mem_adr, S_LONG);
+      mpuregs.ra[i] = isWord ? extl(mem_get(mem_adr, S_WORD))
+                             : (ULong)mem_get(mem_adr, S_LONG);
       mem_adr += size2;
     }
   }
@@ -343,7 +333,7 @@ static bool Movem_t(char code) {
   // 余計に1ワード読み込む挙動の再現
   mem_get(mem_adr, S_WORD);
 
-  if (mode == MD_AIPI) ra[reg] = mem_adr;
+  if (mode == MD_AIPI) mpuregs.ra[reg] = mem_adr;
 
   return false;
 }
@@ -357,7 +347,7 @@ static bool Move_f_sr(char code) {
   char mode;
   char reg;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
   mode = ((code & 0x38) >> 3);
@@ -365,7 +355,7 @@ static bool Move_f_sr(char code) {
 
   /* ディスティネーションのアドレッシングモードに応じた処理 */
   // ※アクセス権限がEA_ALLになっているが、これは後でチェックの必要がある
-  if (set_data_at_ea(EA_All, mode, reg, S_WORD, (Long)sr)) {
+  if (set_data_at_ea(EA_All, mode, reg, S_WORD, mpuregs.sr)) {
     return true;
   }
 
@@ -383,7 +373,7 @@ static bool Move_f_sr(char code) {
 */
 static bool Move_t_sr(char code) {
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
   int mode = ((code & 0x38) >> 3);
   int reg = (code & 0x07);
@@ -394,11 +384,11 @@ static bool Move_t_sr(char code) {
 
   /* ソースのアドレッシングモードに応じた処理 */
   // ※アクセス権限がEA_ALLになっているが、これは後でチェックの必要がある
-  Long data;
+  ULong data;
   if (get_data_at_ea(EA_All, mode, reg, S_WORD, &data)) {
     return true;
   }
-  sr = data & (SR_MASK | CCR_MASK);
+  mpuregs.sr = data & (SR_MASK | CCR_MASK);
 
 #ifdef TRACE
   printf("trace: move_t_sr PC=%06lX\n", save_pc);
@@ -425,11 +415,11 @@ static bool Move_f_usp(char code) {
   printf("trace: move_f_usp PC=%06lX\n", pc);
 #endif
 
-  if (usp == 0) {
+  if (mpuregs.usp == 0) {
     err68("MOVE FROM USP命令を実行しました");
   }
 
-  ra[reg] = usp;
+  mpuregs.ra[reg] = mpuregs.usp;
 
   return false;
 }
@@ -454,18 +444,18 @@ static bool Move_t_usp(char code) {
 */
 static bool Move_t_ccr(char code) {
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = pc;
 #endif
   int mode = ((code & 0x38) >> 3);
   int reg = (code & 0x07);
 
   /* ソースのアドレッシングモードに応じた処理 */
   // ※アクセス権限がEA_ALLになっているが、これは後でチェックの必要がある
-  Long data;
+  ULong data;
   if (get_data_at_ea(EA_All, mode, reg, S_WORD, &data)) {
     return true;
   }
-  sr = (sr & ~CCR_MASK) | (data & CCR_MASK);
+  mpuregs.sr = (mpuregs.sr & ~CCR_MASK) | (data & CCR_MASK);
 
 #ifdef TRACE
   printf("trace: move_t_ccr PC=%06lX\n", save_pc);
@@ -484,13 +474,13 @@ static bool Swap(char code) {
   Long data2;
 
   int reg = (code & 0x07);
-  data = ((rd[reg] >> 16) & 0xFFFF);
-  data2 = ((rd[reg] & 0xFFFF) << 16);
+  data = ((mpuregs.rd[reg] >> 16) & 0xFFFF);
+  data2 = ((mpuregs.rd[reg] & 0xFFFF) << 16);
   data |= data2;
-  rd[reg] = data;
+  mpuregs.rd[reg] = data;
 
 #ifdef TRACE
-  printf("trace: swap     PC=%06lX\n", pc);
+  printf("trace: swap     PC=%06lX\n", mpuregs.pc);
 #endif
 
   /* フラグの変化 */
@@ -508,10 +498,9 @@ static bool Clr(char code) {
   char size;
   char mode;
   char reg;
-  Long data;
   int work_mode;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
   size = ((code >> 6) & 0x03);
@@ -528,6 +517,7 @@ static bool Clr(char code) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
@@ -566,13 +556,13 @@ static bool Ext(char code) {
   char size = (code & 0x40) ? S_LONG : S_WORD;
 
   if (size == S_WORD) {
-    SetDreg(reg, extw((Byte)rd[reg]), size);
+    SetDreg(reg, extw((Byte)mpuregs.rd[reg]), size);
   } else {
-    SetDreg(reg, extl((Word)rd[reg]), size);
+    SetDreg(reg, extl((Word)mpuregs.rd[reg]), size);
   }
 
   /* フラグの変化 */
-  general_conditions(rd[reg], size);
+  general_conditions(mpuregs.rd[reg], size);
 
   return false;
 }
@@ -586,10 +576,9 @@ static bool Neg(char code) {
   char size;
   char mode;
   char reg;
-  Long data;
   int work_mode;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
   size = ((code >> 6) & 0x03);
@@ -603,12 +592,13 @@ static bool Neg(char code) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
 
   /* NEG演算 */
-  Long dest_data = -data;
+  Long dest_data = -(Long)data;
 
   /* アドレッシングモードがプレデクリメント間接の場合は間接でデータの設定 */
   if (mode == EA_AIPD) {
@@ -640,11 +630,10 @@ static bool Negx(char code) {
   char size;
   char mode;
   char reg;
-  Long data;
   short save_x;
   int work_mode;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
   size = ((code >> 6) & 0x03);
@@ -658,6 +647,7 @@ static bool Negx(char code) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
@@ -666,7 +656,7 @@ static bool Negx(char code) {
   bool save_z = CCR_Z_REF() != 0 ? true : false;
 
   /* NEG演算 */
-  Long dest_data = -(data + save_x);
+  Long dest_data = -(Long)(data + save_x);
 
   /* アドレッシングモードがプレデクリメント間接の場合は間接でデータの設定 */
   if (mode == EA_AIPD) {
@@ -698,10 +688,9 @@ static bool Not(char code) {
   char size;
   char mode;
   char reg;
-  Long data;
   int work_mode;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
   size = ((code >> 6) & 0x03);
@@ -715,6 +704,7 @@ static bool Not(char code) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
@@ -751,21 +741,19 @@ static bool Not(char code) {
 static bool Jmp(char code1, char code2) {
   char mode;
   char reg;
-  Long save_pc;
-
-  save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 
   mode = ((code2 & 0x38) >> 3);
   reg = (code2 & 0x07);
 
 #ifdef TRACE
   /* ニーモニックのトレース出力 */
-  printFmt("0x%08x: %s\n", pc, mnemonic);
+  printFmt("0x%08x: %s\n", mpuregs.pc, mnemonic);
 #endif
 
   /* アドレッシングモードに応じた処理 */
   // ※アクセス権限がEA_ALLになっているが、これは後でチェックの必要がある
-  if (get_ea(save_pc, EA_All, mode, reg, &pc)) {
+  if (get_ea(save_pc, EA_All, mode, reg, &mpuregs.pc)) {
     return true;
   }
 
@@ -778,14 +766,9 @@ static bool Jmp(char code1, char code2) {
          false = 実行継続
 */
 static bool Jsr(char code) {
-  char mode;
-  char reg;
-  Long data;
-  Long save_pc;
-
-  save_pc = pc;
-  mode = ((code & 0x38) >> 3);
-  reg = (code & 0x07);
+  ULong save_pc = mpuregs.pc;
+  char mode = ((code & 0x38) >> 3);
+  char reg = (code & 0x07);
 
 #ifdef TRACE
   printf("trace: jsr      PC=%06lX\n", pc);
@@ -793,17 +776,18 @@ static bool Jsr(char code) {
 
   /* アドレッシングモードに応じた処理 */
   // ※アクセス権限がEA_ALLになっているが、これは後でチェックの必要がある
+  ULong data;
   if (get_ea(save_pc, EA_All, mode, reg, &data)) {
     return true;
   }
 
-  ra[7] -= 4;
-  mem_set(ra[7], pc, S_LONG);
-  pc = data;
+  mpuregs.ra[7] -= 4;
+  mem_set(mpuregs.ra[7], mpuregs.pc, S_LONG);
+  mpuregs.pc = data;
 
 #if defined(DEBUG_JSR)
   printf("%8d: %8d: $%06x JSR    TO $%06x, TOS = $%06x\n", sub_num++,
-         sub_level++, save_pc - 2, pc, mem_get(ra[7], S_LONG));
+         sub_level++, save_pc - 2, mpuregs.pc, mem_get(mpuregs.ra[7], S_LONG));
 #endif
 
   return false;
@@ -837,11 +821,11 @@ static bool Trap(char code) {
     ULong adr = ReadULongSuper(vecno * 4);
     if (adr != DefaultExceptionHandler[vecno]) {
       SR_S_ON();
-      ra[7] -= 4;
-      mem_set(ra[7], pc, S_LONG);
-      ra[7] -= 2;
-      mem_set(ra[7], sr, S_WORD);
-      pc = adr;
+      mpuregs.ra[7] -= 4;
+      mem_set(mpuregs.ra[7], mpuregs.pc, S_LONG);
+      mpuregs.ra[7] -= 2;
+      mem_set(mpuregs.ra[7], mpuregs.sr, S_WORD);
+      mpuregs.pc = adr;
       return false;
     }
   }
@@ -856,16 +840,16 @@ static bool Trap(char code) {
 */
 static bool Rte() {
 #ifdef TRACE
-  printf("trace: rte      PC=%06lX\n", pc);
+  printf("trace: rte      PC=%06lX\n", mpuregs.pc);
 #endif
 
   if (SR_S_REF() == 0) {
     err68a("特権命令を実行しました", __FILE__, __LINE__);
   }
-  sr = mem_get(ra[7], S_WORD) & (SR_MASK | CCR_MASK);
-  ra[7] += 2;
-  pc = mem_get(ra[7], S_LONG);
-  ra[7] += 4;
+  mpuregs.sr = mem_get(mpuregs.ra[7], S_WORD) & (SR_MASK | CCR_MASK);
+  mpuregs.ra[7] += 2;
+  mpuregs.pc = mem_get(mpuregs.ra[7], S_LONG);
+  mpuregs.ra[7] += 4;
 
   return false;
 }
@@ -876,20 +860,19 @@ static bool Rte() {
 */
 static bool Rts() {
 #if defined(DEBUG_JSR)
-  Long save_pc;
-  save_pc = pc - 2;
+  ULong save_pc = pc - 2;
 #endif
 
 #ifdef TRACE
-  printf("trace: rts      PC=%06lX\n", pc);
+  printf("trace: rts      PC=%06lX\n", mpuregs.pc);
 #endif
 
-  pc = mem_get(ra[7], S_LONG);
-  ra[7] += 4;
+  mpuregs.pc = mem_get(mpuregs.ra[7], S_LONG);
+  mpuregs.ra[7] += 4;
 
 #if defined(DEBUG_JSR)
   printf("%8d: %8d: $%06x RETURN TO $%06x\n", sub_num++, --sub_level, save_pc,
-         pc - 2);
+         mpuregs.pc - 2);
 #endif
 
   return false;
@@ -903,11 +886,10 @@ static bool Nbcd(char code2) {
   // (M68020以上ではここにLINK.Lが割り当てられている)
   if (mode == EA_AD) return IllegalInstruction();
 
-  Long val = 0;
-
   // NBCD.B (An)+は(An)としてメモリの値を読み込む
   // (書き込み時にインクリメントする)
   int readMode = (mode == EA_AIPI) ? EA_AI : mode;
+  ULong val = 0;
   if (get_data_at_ea(EA_VariableData, readMode, reg, S_BYTE, &val)) return true;
 
   Long result = SubBcd(0, val);
@@ -929,7 +911,7 @@ bool line4(char* pc_ptr) {
   char code1, code2;
   code1 = *(pc_ptr++);
   code2 = *pc_ptr;
-  pc += 2;
+  mpuregs.pc += 2;
 
   /* lea */
   if ((code1 & 0x01) == 0x01 && (code2 & 0xC0) == 0xC0)

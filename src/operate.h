@@ -1,5 +1,5 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2024 TcbnErik
+// Copyright (C) 2026 TcbnErik
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -22,8 +22,8 @@
 #include "run68.h"
 
 static inline Word imi_get_word(void) {
-  Span mem = GetReadableMemory(pc, 2);
-  pc += 2;
+  Span mem = GetReadableMemory(mpuregs.pc, 2);
+  mpuregs.pc += 2;
   return mem.bufptr ? PeekW(mem.bufptr) : 0;
 }
 
@@ -31,10 +31,10 @@ static inline Word imi_get_word(void) {
 //   サイズに応じてpcを進める。
 static inline Long imi_get(char size) {
   ULong len = (size == S_LONG) ? 4 : 2;
-  Span mem = GetReadableMemory(pc, len);
-  if (!mem.bufptr) throwBusErrorOnRead(pc + mem.length);
+  Span mem = GetReadableMemory(mpuregs.pc, len);
+  if (!mem.bufptr) throwBusErrorOnRead(mpuregs.pc + mem.length);
 
-  pc += len;
+  mpuregs.pc += len;
   switch (size) {
     case S_BYTE:
       return PeekB(mem.bufptr + 1);  // 1ワード中の下位バイトが実データ。
@@ -82,13 +82,13 @@ static inline void mem_set(ULong adr, Long d, char size) {
 static inline void SetDreg(int regno, ULong n, int size) {
   switch (size) {
     case S_BYTE:
-      rd[regno] = (rd[regno] & 0xffffff00) | (n & 0xff);
+      mpuregs.rd[regno] = (mpuregs.rd[regno] & 0xffffff00) | (n & 0xff);
       break;
     case S_WORD:
-      rd[regno] = (rd[regno] & 0xffff0000) | (n & 0xffff);
+      mpuregs.rd[regno] = (mpuregs.rd[regno] & 0xffff0000) | (n & 0xffff);
       break;
     default:  // S_LONG
-      rd[regno] = n;
+      mpuregs.rd[regno] = n;
       break;
   }
 }

@@ -34,7 +34,6 @@ static bool Ori(char code) {
   char mode;
   char reg;
   int work_mode;
-  Long data;
 
   char size = ((code >> 6) & 0x03);
   if (size == 3) return IllegalInstruction();
@@ -50,6 +49,7 @@ static bool Ori(char code) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
@@ -83,9 +83,9 @@ static bool Ori_t_ccr() {
   UByte data = imi_get(S_BYTE);
 
 #ifdef TRACE
-  printf("trace: ori_t_ccr src=0x%02X PC=%06lX\n", data, pc - 2);
+  printf("trace: ori_t_ccr src=0x%02X PC=%06lX\n", data, mpuregs.pc - 2);
 #endif
-  sr |= (data & CCR_MASK);
+  mpuregs.sr |= (data & CCR_MASK);
   return false;
 }
 
@@ -104,11 +104,11 @@ static bool Ori_t_sr() {
   data = (short)imi_get(S_WORD);
 
 #ifdef TRACE
-  printf("trace: ori_t_sr src=0x%02X PC=%06lX\n", data, pc - 2);
+  printf("trace: ori_t_sr src=0x%02X PC=%06lX\n", data, mpuregs.pc - 2);
 #endif
 
   /* SRをセット */
-  sr |= data;
+  mpuregs.sr |= data;
 
   return false;
 }
@@ -123,7 +123,6 @@ static bool Andi(char code) {
   char mode;
   char reg;
   Long work_mode;
-  Long data;
 
   char size = ((code >> 6) & 0x03);
   if (size == 3) IllegalInstruction();
@@ -140,6 +139,7 @@ static bool Andi(char code) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
@@ -173,9 +173,9 @@ static bool Andi_t_ccr() {
   UByte data = (char)imi_get(S_BYTE);
 
 #ifdef TRACE
-  printf("trace: andi_t_ccr src=0x%02X PC=%06lX\n", data, pc - 2);
+  printf("trace: andi_t_ccr src=0x%02X PC=%06lX\n", data, mpuregs.pc - 2);
 #endif
-  sr &= (data | ~CCR_MASK);
+  mpuregs.sr &= (data | ~CCR_MASK);
   return false;
 }
 
@@ -194,11 +194,11 @@ static bool Andi_t_sr() {
   data = (short)imi_get(S_WORD);
 
 #ifdef TRACE
-  printf("trace: andi_t_sr src=0x%02X PC=%06lX\n", data, pc - 2);
+  printf("trace: andi_t_sr src=0x%02X PC=%06lX\n", data, mpuregs.pc - 2);
 #endif
 
   /* SRをセット */
-  sr &= data;
+  mpuregs.sr &= data;
 
   return false;
 }
@@ -213,7 +213,6 @@ static bool Addi(char code) {
   char mode;
   char reg;
   int work_mode;
-  Long dest_data;
 
   char size = ((code >> 6) & 0x03);
   if (size == 3) return IllegalInstruction();
@@ -230,12 +229,13 @@ static bool Addi(char code) {
     work_mode = mode;
   }
 
+  ULong dest_data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &dest_data)) {
     return true;
   }
 
 #ifdef TEST_CCR
-  short before = sr & 0x1f;
+  short before = mpuregs.sr & 0x1f;
 #endif
 
   /* Add演算 */
@@ -268,11 +268,9 @@ static bool Addi(char code) {
          false = 実行継続
 */
 static bool Subi(char code) {
-  Long src_data;
   char mode;
   char reg;
   int work_mode;
-  Long dest_data;
 
   char size = ((code >> 6) & 0x03);
   if (size == 3) return IllegalInstruction();
@@ -280,7 +278,7 @@ static bool Subi(char code) {
   mode = (code & 0x38) >> 3;
   reg = (code & 0x07);
 
-  src_data = imi_get(size);
+  ULong src_data = imi_get(size);
 
   /* アドレッシングモードがポストインクリメント間接の場合は間接でデータの取得 */
   if (mode == EA_AIPI) {
@@ -289,16 +287,17 @@ static bool Subi(char code) {
     work_mode = mode;
   }
 
+  ULong dest_data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &dest_data)) {
     return true;
   }
 
 #ifdef TEST_CCR
-  short before = sr & 0x1f;
+  short before = mpuregs.sr & 0x1f;
 #endif
 
   /* Sub演算 */
-  Long result = dest_data - src_data;
+  ULong result = dest_data - src_data;
 
   /* アドレッシングモードがプレデクリメント間接の場合は間接でデータの設定 */
   if (mode == EA_AIPD) {
@@ -329,7 +328,6 @@ static bool Subi(char code) {
 static bool Eori(char code) {
   char mode;
   char reg;
-  Long data;
   Long src_data;
   Long work_mode;
 
@@ -348,6 +346,7 @@ static bool Eori(char code) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
@@ -381,9 +380,9 @@ static bool Eori_t_ccr() {
   UByte data = imi_get(S_BYTE);
 
 #ifdef TRACE
-  printf("trace: eori_t_ccr src=0x%02X PC=%06lX\n", data, pc - 2);
+  printf("trace: eori_t_ccr src=0x%02X PC=%06lX\n", data, mpuregs.pc - 2);
 #endif
-  sr ^= (data & CCR_MASK);
+  mpuregs.sr ^= (data & CCR_MASK);
   return false;
 }
 
@@ -393,31 +392,26 @@ static bool Eori_t_ccr() {
          false = 実行継続
 */
 static bool Cmpi(char code) {
-  char mode;
-  char reg;
-  Long src_data;
-  short save_x;
-  Long dest_data;
-
   char size = ((code >> 6) & 0x03);
   if (size == 3) return IllegalInstruction();
 
-  mode = (code & 0x38) >> 3;
-  reg = (code & 0x07);
-  save_x = CCR_X_REF();
+  char mode = (code & 0x38) >> 3;
+  char reg = (code & 0x07);
+  short save_x = CCR_X_REF();
 
-  src_data = imi_get(size);
+  ULong src_data = imi_get(size);
 
+  ULong dest_data;
   if (get_data_at_ea(EA_VariableData, mode, reg, size, &dest_data)) {
     return true;
   }
 
 #ifdef TEST_CCR
-  short before = sr & 0x1f;
+  short before = mpuregs.sr & 0x1f;
 #endif
 
   /* Sub演算 */
-  Long result = dest_data - src_data;
+  ULong result = dest_data - src_data;
 
   if (save_x == 0)
     CCR_X_OFF();
@@ -440,17 +434,13 @@ static bool Cmpi(char code) {
          false = 実行継続
 */
 static bool Btsti(char code) {
-  char mode;
-  char reg;
-  Long data;
-  Long mask = 1;
   int size;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
-  mode = (code & 0x38) >> 3;
-  reg = (code & 0x07);
+  char mode = (code & 0x38) >> 3;
+  char reg = (code & 0x07);
   unsigned int bitno = imi_get(S_BYTE);
   if (mode == MD_DD) {
     bitno = (bitno % 32);
@@ -460,9 +450,10 @@ static bool Btsti(char code) {
     size = S_BYTE;
   }
 
-  mask <<= bitno;
+  ULong mask = (1 << bitno);
 
   /* 実効アドレスで示されたデータを取得 */
+  ULong data;
   if (get_data_at_ea(EA_Data, mode, reg, size, &data)) {
     return true;
   }
@@ -486,19 +477,15 @@ static bool Btsti(char code) {
          false = 実行継続
 */
 static bool Btst(char code1, char code2) {
-  char mode;
-  char reg;
-  Long data;
-  Long mask = 1;
   int size;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
-  mode = (code2 & 0x38) >> 3;
-  reg = (code2 & 0x07);
+  char mode = (code2 & 0x38) >> 3;
+  char reg = (code2 & 0x07);
 
-  unsigned int bitno = rd[(code1 >> 1) & 0x07];
+  unsigned int bitno = mpuregs.rd[(code1 >> 1) & 0x07];
   if (mode == MD_DD) {
     bitno = (bitno % 32);
     size = S_LONG;
@@ -507,9 +494,10 @@ static bool Btst(char code1, char code2) {
     size = S_BYTE;
   }
 
-  mask <<= bitno;
+  ULong mask = (1 << bitno);
 
   /* 実効アドレスで示されたデータを取得 */
+  ULong data;
   if (get_data_at_ea(EA_Data, mode, reg, size, &data)) {
     return true;
   }
@@ -538,7 +526,6 @@ static bool Bchgi(char code) {
   Long mask = 1;
   int size;
   int work_mode;
-  Long data;
 
   mode = (code & 0x38) >> 3;
   reg = (code & 0x07);
@@ -561,6 +548,7 @@ static bool Bchgi(char code) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
@@ -596,7 +584,6 @@ static bool Bchgi(char code) {
 static bool Bchg(char code1, char code2) {
   char mode;
   char reg;
-  Long data;
   Long mask = 1;
   int size;
   int work_mode;
@@ -604,7 +591,7 @@ static bool Bchg(char code1, char code2) {
   mode = (code2 & 0x38) >> 3;
   reg = (code2 & 0x07);
 
-  unsigned int bitno = rd[(code1 >> 1) & 0x07];
+  unsigned int bitno = mpuregs.rd[(code1 >> 1) & 0x07];
   if (mode == MD_DD) {
     bitno = (bitno % 32);
     size = S_LONG;
@@ -622,6 +609,7 @@ static bool Bchg(char code1, char code2) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
@@ -657,7 +645,6 @@ static bool Bchg(char code1, char code2) {
 static bool Bclri(char code) {
   char mode;
   char reg;
-  Long data;
   Long mask = 1;
   int size;
   int work_mode;
@@ -683,6 +670,7 @@ static bool Bclri(char code) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
@@ -717,7 +705,6 @@ static bool Bclri(char code) {
 static bool Bclr(char code1, char code2) {
   char mode;
   char reg;
-  Long data;
   Long mask = 1;
   int size;
   int work_mode;
@@ -725,7 +712,7 @@ static bool Bclr(char code1, char code2) {
   mode = (code2 & 0x38) >> 3;
   reg = (code2 & 0x07);
 
-  unsigned int bitno = rd[(code1 >> 1) & 0x07];
+  unsigned int bitno = mpuregs.rd[(code1 >> 1) & 0x07];
   if (mode == MD_DD) {
     bitno = (bitno % 32);
     size = S_LONG;
@@ -743,6 +730,7 @@ static bool Bclr(char code1, char code2) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
@@ -777,7 +765,6 @@ static bool Bclr(char code1, char code2) {
 static bool Bseti(char code) {
   char mode;
   char reg;
-  Long data;
   ULong mask = 1;
   int size;
   int work_mode;
@@ -803,6 +790,7 @@ static bool Bseti(char code) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
@@ -837,7 +825,6 @@ static bool Bseti(char code) {
 static bool Bset(char code1, char code2) {
   char mode;
   char reg;
-  Long data;
   ULong mask = 1;
   int size;
   int work_mode;
@@ -845,7 +832,7 @@ static bool Bset(char code1, char code2) {
   mode = (code2 & 0x38) >> 3;
   reg = (code2 & 0x07);
 
-  unsigned int bitno = rd[(code1 >> 1) & 0x07];
+  unsigned int bitno = mpuregs.rd[(code1 >> 1) & 0x07];
   if (mode == MD_DD) {
     bitno = (bitno % 32);
     size = S_LONG;
@@ -863,6 +850,7 @@ static bool Bset(char code1, char code2) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, reg, size, &data)) {
     return true;
   }
@@ -895,27 +883,25 @@ static bool Bset(char code1, char code2) {
          false = 実行継続
 */
 static bool Movep_f(char code1, char code2) {
-  int d_reg;
-  int a_reg;
-
-  d_reg = ((code1 >> 1) & 0x07);
-  a_reg = (code2 & 0x07);
-  Long adr = ra[a_reg] + extl(imi_get_word());
+  int d_reg = ((code1 >> 1) & 0x07);
+  int a_reg = (code2 & 0x07);
+  ULong adr = mpuregs.ra[a_reg] + extl(imi_get_word());
 
   if ((code2 & 0x40) != 0) {
     /* LONG */
-    mem_set(adr, ((rd[d_reg] >> 24) & 0xFF), S_BYTE);
-    mem_set(adr + 2, ((rd[d_reg] >> 16) & 0xFF), S_BYTE);
-    mem_set(adr + 4, ((rd[d_reg] >> 8) & 0xFF), S_BYTE);
-    mem_set(adr + 6, rd[d_reg] & 0xFF, S_BYTE);
+    mem_set(adr, ((mpuregs.rd[d_reg] >> 24) & 0xFF), S_BYTE);
+    mem_set(adr + 2, ((mpuregs.rd[d_reg] >> 16) & 0xFF), S_BYTE);
+    mem_set(adr + 4, ((mpuregs.rd[d_reg] >> 8) & 0xFF), S_BYTE);
+    mem_set(adr + 6, mpuregs.rd[d_reg] & 0xFF, S_BYTE);
   } else {
     /* WORD */
-    mem_set(adr, ((rd[d_reg] >> 8) & 0xFF), S_BYTE);
-    mem_set(adr + 2, rd[d_reg] & 0xFF, S_BYTE);
+    mem_set(adr, ((mpuregs.rd[d_reg] >> 8) & 0xFF), S_BYTE);
+    mem_set(adr + 2, mpuregs.rd[d_reg] & 0xFF, S_BYTE);
   }
 
 #ifdef TRACE
-  printf("trace: movep_f  src=%d PC=%06lX\n", rd[d_reg], pc - 2);
+  printf("trace: movep_f  src=%d PC=%06lX\n", mpuregs.rd[d_reg],
+         mpuregs.pc - 2);
 #endif
 
   return false;
@@ -929,14 +915,14 @@ static bool Movep_f(char code1, char code2) {
 static bool Movep_t(char code1, char code2) {
   int d_reg = ((code1 >> 1) & 0x07);
   int a_reg = (code2 & 0x07);
-  Long adr = ra[a_reg] + extl(imi_get_word());
+  ULong adr = mpuregs.ra[a_reg] + extl(imi_get_word());
 
   ULong data = mem_get(adr, S_BYTE);
   data = ((data << 8) | (mem_get(adr + 2, S_BYTE) & 0xFF));
   if ((code2 & 0x40) != 0) { /* LONG */
     data = ((data << 8) | (mem_get(adr + 4, S_BYTE) & 0xFF));
     data = ((data << 8) | (mem_get(adr + 6, S_BYTE) & 0xFF));
-    rd[d_reg] = data;
+    mpuregs.rd[d_reg] = data;
   } else {
     SetDreg(d_reg, data, S_WORD);
   }
@@ -954,7 +940,7 @@ bool line0(char* pc_ptr) {
 
   code1 = *(pc_ptr++);
   code2 = *pc_ptr;
-  pc += 2;
+  mpuregs.pc += 2;
 
   switch (code1) {
     case 0x00:

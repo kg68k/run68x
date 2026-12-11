@@ -52,27 +52,27 @@
 #include "operate.h"
 #include "run68.h"
 
-static Long Gets(Long);
+static Long Gets(ULong);
 static Long Kflush(short);
 static Long Ioctrl(short, Long);
 static Long Dup(short);
 static Long Dup2(short org, short new);
 static Long Dskfre(short, Long);
 static Long Close(short);
-static Long Fgets(Long, short);
+static Long Fgets(ULong, short);
 static Long Write(short, Long, Long);
 static Long Delete(char*);
 static Long Rename(Long, Long);
 static Long Files(Long, Long, short);
 static Long Nfiles(Long);
-static Long Namests(Long, Long);
+static Long Namests(ULong, ULong);
 static Long Nameck(Long, Long);
 static Long Conctrl(short, Long);
 static Long Keyctrl(short, Long);
 static void Fnckey(short, Long);
 static Long Intvcg(UWord);
 static Long Intvcs(UWord, Long);
-static Long Assign(short, Long);
+static Long Assign(short, ULong);
 static Long Getfcb(short);
 static Long Exec01(ULong, Long, Long, int);
 static Long Exec2(Long, Long, Long);
@@ -240,15 +240,15 @@ void close_all_files(void) {
 static bool Exit2(Long exit_code) {
   Mfree(0);
   close_all_files();
-  rd[0] = exit_code;
+  mpuregs.rd[0] = exit_code;
   if (nest_cnt == 0) {
     return true;
   }
-  sr = mem_get(psp[nest_cnt] + PSP_PARENT_SR, S_WORD);
+  mpuregs.sr = mem_get(psp[nest_cnt] + PSP_PARENT_SR, S_WORD);
   Mfree(psp[nest_cnt] + SIZEOF_MEMBLK);
   nest_cnt--;
-  pc = nest_pc[nest_cnt];
-  ra[7] = nest_sp[nest_cnt];
+  mpuregs.pc = nest_pc[nest_cnt];
+  mpuregs.ra[7] = nest_sp[nest_cnt];
   return false;
 }
 
@@ -268,14 +268,14 @@ bool dos_call(UByte code) {
 #ifdef _WIN32
   DWORD st;
 #endif
-  Long stack_adr = ra[7];
+  ULong stack_adr = mpuregs.ra[7];
 
   if (settings.traceFunc) {
-    PrintDosCall(code, pc - 2, stack_adr);
+    PrintDosCall(code, mpuregs.pc - 2, stack_adr);
   }
 
 #ifdef TRACE
-  printf("trace: DOSCALL  0xFF%02X PC=%06lX\n", code, pc);
+  printf("trace: DOSCALL  0xFF%02X PC=%06lX\n", code, mpuregs.pc);
 #endif
   if (code >= 0x80 && code <= 0xAF) code -= 0x30;
 
@@ -284,7 +284,7 @@ bool dos_call(UByte code) {
 #ifdef _WIN32
       FlushFileBuffers(finfo[1].host.handle);
 #endif
-      rd[0] = (_getche() & 0xFF);
+      mpuregs.rd[0] = (_getche() & 0xFF);
       break;
     case 0x02: /* PUTCHAR */
     {
@@ -304,7 +304,7 @@ bool dos_call(UByte code) {
 #else
       Write_conv(1, cbuf, 1);
 #endif
-      rd[0] = 0;
+      mpuregs.rd[0] = 0;
       break;
     }
     case 0x06: /* INPOUT */
@@ -315,7 +315,7 @@ bool dos_call(UByte code) {
         FILEINFO* finfop = &finfo[0];
         INPUT_RECORD ir[3];
         DWORD read_len = 0;
-        rd[0] = 0;
+        mpuregs.rd[0] = 0;
         PeekConsoleInputA(finfop->host.handle, ir, 1, (LPDWORD)&read_len);
         if (read_len != 0) {
           int keydown =
@@ -327,23 +327,23 @@ bool dos_call(UByte code) {
           // 制限: この方法だと2バイト文字には対応できないので無視している
           if (read_len == 1 && ir[0].EventType == KEY_EVENT &&
               ir[0].Event.KeyEvent.bKeyDown) {
-            rd[0] = (UByte)ir[0].Event.KeyEvent.uChar.AsciiChar;
+            mpuregs.rd[0] = (UByte)ir[0].Event.KeyEvent.uChar.AsciiChar;
           }
         }
 #else
-        rd[0] = 0;
+        mpuregs.rd[0] = 0;
         if (kbhit() != 0) {
           c = _getch();
           if (c == 0x00) {
             c = _getch();
           }
           if (srt == 0xFE) ungetch(c);
-          rd[0] = c;
+          mpuregs.rd[0] = c;
         }
 #endif
       } else {
         putchar(srt);
-        rd[0] = 0;
+        mpuregs.rd[0] = 0;
       }
       break;
     case 0x07: /* INKEY */
@@ -356,7 +356,7 @@ bool dos_call(UByte code) {
         c = _getch();
         c = 0x1B;
       }
-      rd[0] = c;
+      mpuregs.rd[0] = c;
       break;
     case 0x09: /* PRINT */
       data_ptr = GetStringSuper(mem_get(stack_adr, S_LONG));
@@ -376,21 +376,21 @@ bool dos_call(UByte code) {
 #else
       Write_conv(1, data_ptr, (unsigned)len);
 #endif
-      rd[0] = 0;
+      mpuregs.rd[0] = 0;
       break;
     case 0x0A: /* GETS */
       buf = mem_get(stack_adr, S_LONG);
-      rd[0] = Gets(buf);
+      mpuregs.rd[0] = Gets(buf);
       break;
     case 0x0B: /* KEYSNS */
       if (_kbhit() != 0)
-        rd[0] = -1;
+        mpuregs.rd[0] = -1;
       else
-        rd[0] = 0;
+        mpuregs.rd[0] = 0;
       break;
     case 0x0C: /* KFLUSH */
       srt = (short)mem_get(stack_adr, S_WORD);
-      rd[0] = Kflush(srt);
+      mpuregs.rd[0] = Kflush(srt);
       break;
     case 0x0D: /* FFLUSH */
 #ifdef _WIN32
@@ -401,7 +401,7 @@ bool dos_call(UByte code) {
 #else
       _flushall();
 #endif
-      rd[0] = 0;
+      mpuregs.rd[0] = 0;
       break;
     case 0x0E: /* CHGDRV */
       srt = (short)mem_get(stack_adr, S_WORD);
@@ -411,14 +411,14 @@ bool dos_call(UByte code) {
         sprintf(drv, "%c:", srt + 'A');
         if (SetCurrentDirectory(drv)) {
           /* When succeeded. */
-          rd[0] = srt;
+          mpuregs.rd[0] = srt;
         }
       }
 #else
       srt += 1;
       int drv = 0;
       dos_setdrive(srt, &drv);
-      rd[0] = drv;
+      mpuregs.rd[0] = drv;
 
 #endif
       // Verify
@@ -426,34 +426,34 @@ bool dos_call(UByte code) {
       {
         char drv[512];
         BOOL b = GetCurrentDirectoryA(sizeof(drv), drv);
-        if (b && strlen(drv) != 0 && (drv[0] - 'A') == rd[0]) {
+        if (b && strlen(drv) != 0 && (drv[0] - 'A') == mpuregs.rd[0]) {
           /* OK, nothing to do. */
         } else {
-          rd[0] = -15; /* ドライブ指定誤り */
+          mpuregs.rd[0] = -15; /* ドライブ指定誤り */
         }
       }
 #else
       dos_getdrive(&drv);
       srt += 1;
-      if (srt != drv) rd[0] = -15;
+      if (srt != drv) mpuregs.rd[0] = -15;
 #endif
       break;
     case 0x0F: /* DRVCTRL(何もしない) */
       srt = (short)mem_get(stack_adr, S_WORD);
       if (srt > 26 && srt < 256)
-        rd[0] = -15; /* ドライブ指定誤り */
+        mpuregs.rd[0] = -15; /* ドライブ指定誤り */
       else
-        rd[0] = 0x02; /* READY */
+        mpuregs.rd[0] = 0x02; /* READY */
       break;
     case 0x10: /* CONSNS */
       _flushall();
-      rd[0] = -1;
+      mpuregs.rd[0] = -1;
       break;
     case 0x11: /* PRNSNS */
     case 0x12: /* CINSNS */
     case 0x13: /* COUTSNS */
       _flushall();
-      rd[0] = 0;
+      mpuregs.rd[0] = 0;
       break;
     case 0x19: /* CURDRV */
 #ifdef _WIN32
@@ -461,23 +461,23 @@ bool dos_call(UByte code) {
       char path[512];
       BOOL b = GetCurrentDirectory(sizeof(path), path);
       if (b && strlen(path) != 0) {
-        rd[0] = path[0] - 'A';
+        mpuregs.rd[0] = path[0] - 'A';
       } else {
-        rd[0] = -15; /* ドライブ指定誤り */
+        mpuregs.rd[0] = -15; /* ドライブ指定誤り */
       }
     }
 #else
       dos_getdrive(&drv);
-      rd[0] = drv - 1;
+      mpuregs.rd[0] = drv - 1;
 #endif
     break;
     case 0x1b:  // FGETC
-      rd[0] = DosFgetc(stack_adr);
+      mpuregs.rd[0] = DosFgetc(stack_adr);
       break;
     case 0x1C: /* FGETS */
       data = mem_get(stack_adr, S_LONG);
       fhdl = (short)mem_get(stack_adr + 4, S_WORD);
-      rd[0] = Fgets(data, fhdl);
+      mpuregs.rd[0] = Fgets(data, fhdl);
       break;
     case 0x1D: /* FPUTC */
     {
@@ -489,14 +489,14 @@ bool dos_call(UByte code) {
           (fhdl == 1 || fhdl == 2)) {
         // 非リダイレクトで標準出力か標準エラー出力
         WriteW32(fhdl, finfop->host.handle, cbuf, 1);
-        rd[0] = 0;
+        mpuregs.rd[0] = 0;
       } else {
         int fail = WriteFile(finfop->host.handle, cbuf, 1, (LPDWORD)&len,
                              NULL) == FALSE;
-        rd[0] = fail ? 0 : 1;
+        mpuregs.rd[0] = fail ? 0 : 1;
       }
 #else
-      rd[0] = (Write_conv(fhdl, cbuf, 1) == EOF) ? 0 : 1;
+      mpuregs.rd[0] = (Write_conv(fhdl, cbuf, 1) == EOF) ? 0 : 1;
 #endif
       break;
     }
@@ -514,35 +514,35 @@ bool dos_call(UByte code) {
         WriteFile(finfo[fhdl].host.handle, data_ptr, strlen(data_ptr),
                   (LPDWORD)&len, NULL);
       }
-      rd[0] = len;
+      mpuregs.rd[0] = len;
 #else
       if (Write_conv(fhdl, data_ptr, strlen(data_ptr)) == -1) {
-        rd[0] = 0;
+        mpuregs.rd[0] = 0;
       } else {
-        rd[0] = strlen(data_ptr);
+        mpuregs.rd[0] = strlen(data_ptr);
       }
 #endif
       break;
     case 0x1F: /* ALLCLOSE */
       close_all_files();
-      rd[0] = 0;
+      mpuregs.rd[0] = 0;
       break;
     case 0x20: /* SUPER */
       data = mem_get(stack_adr, S_LONG);
       if (data == 0) {
         /* user -> super */
         if (SR_S_REF() != 0) {
-          rd[0] = -26;
+          mpuregs.rd[0] = -26;
         } else {
-          rd[0] = ra[7];
-          usp = ra[7];
+          mpuregs.rd[0] = mpuregs.ra[7];
+          mpuregs.usp = mpuregs.ra[7];
           SR_S_ON();
         }
       } else {
         /* super -> user */
-        ra[7] = data;
-        rd[0] = 0;
-        usp = 0;
+        mpuregs.ra[7] = data;
+        mpuregs.rd[0] = 0;
+        mpuregs.usp = 0;
         SR_S_OFF();
       }
       break;
@@ -550,133 +550,133 @@ bool dos_call(UByte code) {
       srt = (short)mem_get(stack_adr, S_WORD);
       buf = mem_get(stack_adr + 2, S_LONG);
       Fnckey(srt, buf);
-      rd[0] = 0;
+      mpuregs.rd[0] = 0;
       break;
     case 0x23: /* CONCTRL */
       srt = (short)mem_get(stack_adr, S_WORD);
-      rd[0] = Conctrl(srt, stack_adr + 2);
+      mpuregs.rd[0] = Conctrl(srt, stack_adr + 2);
       break;
     case 0x24: /* KEYCTRL */
       srt = (short)mem_get(stack_adr, S_WORD);
-      rd[0] = Keyctrl(srt, stack_adr + 2);
+      mpuregs.rd[0] = Keyctrl(srt, stack_adr + 2);
       break;
     case 0x25: /* INTVCS */
       srt = (short)mem_get(stack_adr, S_WORD);
       data = mem_get(stack_adr + 2, S_LONG);
-      rd[0] = Intvcs(srt, data);
+      mpuregs.rd[0] = Intvcs(srt, data);
       break;
     case 0x27:  // GETTIM2
-      rd[0] = DosGettim2();
+      mpuregs.rd[0] = DosGettim2();
       break;
     case 0x28:  // SETTIM2
-      rd[0] = DosSettim2(stack_adr);
+      mpuregs.rd[0] = DosSettim2(stack_adr);
       break;
     case 0x29: /* NAMESTS */
       data = mem_get(stack_adr, S_LONG);
       buf = mem_get(stack_adr + 4, S_LONG);
-      rd[0] = Namests(data, buf);
+      mpuregs.rd[0] = Namests(data, buf);
       break;
     case 0x2a:  // GETDATE
-      rd[0] = DosGetdate();
+      mpuregs.rd[0] = DosGetdate();
       break;
     case 0x2b:  // SETDATE
-      rd[0] = DosSetdate(stack_adr);
+      mpuregs.rd[0] = DosSetdate(stack_adr);
       break;
     case 0x2c:  // GETTIME
-      rd[0] = DosGettime();
+      mpuregs.rd[0] = DosGettime();
       break;
     case 0x2d:  // SETTIME
-      rd[0] = DosSettime(stack_adr);
+      mpuregs.rd[0] = DosSettime(stack_adr);
       break;
     case 0x30:  // VERNUM
-      rd[0] = DosVernum();
+      mpuregs.rd[0] = DosVernum();
       break;
     case 0x32: /* GETDPB */
       srt = (short)mem_get(stack_adr, S_WORD);
-      rd[0] = -1;
+      mpuregs.rd[0] = -1;
       break;
     case 0x33: /* BREAKCK */
-      rd[0] = 1;
+      mpuregs.rd[0] = 1;
       break;
-    case 0x34:     /* DRVXCHG */
-      rd[0] = -15; /* ドライブ指定誤り */
+    case 0x34:             /* DRVXCHG */
+      mpuregs.rd[0] = -15; /* ドライブ指定誤り */
       break;
     case 0x35: /* INTVCG */
       srt = (short)mem_get(stack_adr, S_WORD);
-      rd[0] = Intvcg(srt);
+      mpuregs.rd[0] = Intvcg(srt);
       break;
     case 0x36: /* DSKFRE */
       srt = (short)mem_get(stack_adr, S_WORD);
       buf = mem_get(stack_adr + 2, S_LONG);
-      rd[0] = Dskfre(srt, buf);
+      mpuregs.rd[0] = Dskfre(srt, buf);
       break;
     case 0x37: /* NAMECK */
       data = mem_get(stack_adr, S_LONG);
       buf = mem_get(stack_adr + 4, S_LONG);
-      rd[0] = Nameck(data, buf);
+      mpuregs.rd[0] = Nameck(data, buf);
       break;
     case 0x39:  // MKDIR
-      rd[0] = DosMkdir(stack_adr);
+      mpuregs.rd[0] = DosMkdir(stack_adr);
       break;
     case 0x3a:  // RMDIR
-      rd[0] = DosRmdir(stack_adr);
+      mpuregs.rd[0] = DosRmdir(stack_adr);
       break;
     case 0x3b:  // CHDIR
-      rd[0] = DosChdir(stack_adr);
+      mpuregs.rd[0] = DosChdir(stack_adr);
       break;
     case 0x3c:  // CREATE
-      rd[0] = DosCreate(stack_adr);
+      mpuregs.rd[0] = DosCreate(stack_adr);
       break;
     case 0x3d:  // OPEN
-      rd[0] = DosOpen(stack_adr);
+      mpuregs.rd[0] = DosOpen(stack_adr);
       break;
     case 0x3E: /* CLOSE */
       srt = (short)mem_get(stack_adr, S_WORD);
-      rd[0] = Close(srt);
+      mpuregs.rd[0] = Close(srt);
       break;
     case 0x3f:  // READ
-      rd[0] = DosRead(stack_adr);
+      mpuregs.rd[0] = DosRead(stack_adr);
       break;
     case 0x40: /* WRITE */
       srt = (short)mem_get(stack_adr, S_WORD);
       data = mem_get(stack_adr + 2, S_LONG);
       len = mem_get(stack_adr + 6, S_LONG);
-      rd[0] = Write(srt, data, len);
+      mpuregs.rd[0] = Write(srt, data, len);
       break;
     case 0x41: /* DELETE */
       data = mem_get(stack_adr, S_LONG);
-      rd[0] = Delete(GetStringSuper(data));
+      mpuregs.rd[0] = Delete(GetStringSuper(data));
       break;
     case 0x42:  // SEEK
-      rd[0] = DosSeek(stack_adr);
+      mpuregs.rd[0] = DosSeek(stack_adr);
       break;
     case 0x43:  // CHMOD
-      rd[0] = DosChmod(stack_adr);
+      mpuregs.rd[0] = DosChmod(stack_adr);
       break;
     case 0x44: /* IOCTRL */
       srt = (short)mem_get(stack_adr, S_WORD);
-      rd[0] = Ioctrl(srt, stack_adr + 2);
+      mpuregs.rd[0] = Ioctrl(srt, stack_adr + 2);
       break;
     case 0x45: /* DUP */
       fhdl = (short)mem_get(stack_adr, S_WORD);
-      rd[0] = Dup(fhdl);
+      mpuregs.rd[0] = Dup(fhdl);
       break;
     case 0x46: /* DUP2 */
       srt = (short)mem_get(stack_adr, S_WORD);
       fhdl = (short)mem_get(stack_adr + 2, S_WORD);
-      rd[0] = Dup2(srt, fhdl);
+      mpuregs.rd[0] = Dup2(srt, fhdl);
       break;
     case 0x47:  // CURDIR
-      rd[0] = DosCurdir(stack_adr);
+      mpuregs.rd[0] = DosCurdir(stack_adr);
       break;
     case 0x48:  // MALLOC
-      rd[0] = DosMalloc(stack_adr);
+      mpuregs.rd[0] = DosMalloc(stack_adr);
       break;
     case 0x49:  // MFREE
-      rd[0] = DosMfree(stack_adr);
+      mpuregs.rd[0] = DosMfree(stack_adr);
       break;
     case 0x4a:  // SETBLOCK
-      rd[0] = DosSetblock(stack_adr);
+      mpuregs.rd[0] = DosSetblock(stack_adr);
       break;
     case 0x4B: /* EXEC */
       srt = (short)mem_get(stack_adr, S_WORD);
@@ -688,16 +688,16 @@ bool dos_call(UByte code) {
       }
       switch (srt) {
         case 0:
-          rd[0] = Exec01(data, buf, len, 0);
+          mpuregs.rd[0] = Exec01(data, buf, len, 0);
           break;
         case 1:
-          rd[0] = Exec01(data, buf, len, 1);
+          mpuregs.rd[0] = Exec01(data, buf, len, 1);
           break;
         case 2:
-          rd[0] = Exec2(data, buf, len);
+          mpuregs.rd[0] = Exec2(data, buf, len);
           break;
         case 3:
-          rd[0] = Exec3(data, buf, len);
+          mpuregs.rd[0] = Exec3(data, buf, len);
           break;
         case 4:
           Exec4(data);
@@ -711,67 +711,67 @@ bool dos_call(UByte code) {
       buf = mem_get(stack_adr, S_LONG);
       data = mem_get(stack_adr + 4, S_LONG);
       srt = (short)mem_get(stack_adr + 8, S_WORD);
-      rd[0] = Files(buf, data, srt);
+      mpuregs.rd[0] = Files(buf, data, srt);
       break;
     case 0x4F: /* NFILES */
       buf = mem_get(stack_adr, S_LONG);
-      rd[0] = Nfiles(buf);
+      mpuregs.rd[0] = Nfiles(buf);
       break;
     case 0x51: /* GETPDB */
-      rd[0] = psp[nest_cnt] + SIZEOF_MEMBLK;
+      mpuregs.rd[0] = psp[nest_cnt] + SIZEOF_MEMBLK;
       break;
     case 0x53:  // GETENV
-      rd[0] = DosGetenv(stack_adr);
+      mpuregs.rd[0] = DosGetenv(stack_adr);
       break;
     case 0x54: /* VERIFYG */
-      rd[0] = 1;
+      mpuregs.rd[0] = 1;
       break;
     case 0x56: /* RENAME */
       data = mem_get(stack_adr, S_LONG);
       buf = mem_get(stack_adr + 4, S_LONG);
-      rd[0] = Rename(data, buf);
+      mpuregs.rd[0] = Rename(data, buf);
       break;
     case 0x57:  // FILEDATE
-      rd[0] = DosFiledate(stack_adr);
+      mpuregs.rd[0] = DosFiledate(stack_adr);
       break;
     case 0x58:  // MALLOC2
-      rd[0] = DosMalloc2(stack_adr);
+      mpuregs.rd[0] = DosMalloc2(stack_adr);
       break;
     case 0x5a:  // MAKETMP
-      rd[0] = DosMaketmp(stack_adr);
+      mpuregs.rd[0] = DosMaketmp(stack_adr);
       break;
     case 0x5b:  // NEWFILE
-      rd[0] = DosNewfile(stack_adr);
+      mpuregs.rd[0] = DosNewfile(stack_adr);
       break;
     case 0x5F: /* ASSIGN */
       srt = (short)mem_get(stack_adr, S_WORD);
-      rd[0] = Assign(srt, stack_adr + 2);
+      mpuregs.rd[0] = Assign(srt, stack_adr + 2);
       break;
     case 0x60:
-      rd[0] = DosMalloc3(stack_adr);
+      mpuregs.rd[0] = DosMalloc3(stack_adr);
       break;
     case 0x61:
-      rd[0] = DosSetblock2(stack_adr);
+      mpuregs.rd[0] = DosSetblock2(stack_adr);
       break;
     case 0x62:
-      rd[0] = DosMalloc4(stack_adr);
+      mpuregs.rd[0] = DosMalloc4(stack_adr);
       break;
     case 0x7C: /* GETFCB */
       fhdl = (short)mem_get(stack_adr, S_WORD);
-      rd[0] = Getfcb(fhdl);
+      mpuregs.rd[0] = Getfcb(fhdl);
       break;
     case 0xF6: /* SUPER_JSR */
       data = mem_get(stack_adr, S_LONG);
-      ra[7] -= 4;
-      mem_set(ra[7], pc, S_LONG);
+      mpuregs.ra[7] -= 4;
+      mem_set(mpuregs.ra[7], mpuregs.pc, S_LONG);
       if (SR_S_REF() == 0) {
-        superjsr_ret = pc;
+        superjsr_ret = mpuregs.pc;
         SR_S_ON();
       }
-      pc = data;
+      mpuregs.pc = data;
       break;
     case 0xf7:  // BUS_ERR
-      rd[0] = DosBusErr(stack_adr);
+      mpuregs.rd[0] = DosBusErr(stack_adr);
       break;
 
     case 0x4C: /* EXIT2 */
@@ -791,15 +791,15 @@ bool dos_call(UByte code) {
 
       Setblock(psp[nest_cnt] + SIZEOF_MEMBLK, len + SIZEOF_PSP - SIZEOF_MEMBLK);
       mem_set(psp[nest_cnt] + MEMBLK_PARENT, 0xFF, S_BYTE);
-      sr = (short)mem_get(psp[nest_cnt] + PSP_PARENT_SR, S_WORD);
+      mpuregs.sr = (short)mem_get(psp[nest_cnt] + PSP_PARENT_SR, S_WORD);
       nest_cnt--;
-      pc = nest_pc[nest_cnt];
-      ra[7] = nest_sp[nest_cnt];
-      rd[0] = exit_code;
+      mpuregs.pc = nest_pc[nest_cnt];
+      mpuregs.ra[7] = nest_sp[nest_cnt];
+      mpuregs.rd[0] = exit_code;
     } break;
 
     default:
-      rd[0] = DOSE_ILGFNC;
+      mpuregs.rd[0] = DOSE_ILGFNC;
       break;
   }
   return false;
@@ -813,7 +813,7 @@ bool dos_call(UByte code) {
    戻り値：
      Long  入力文字数
  */
-static Long Gets(Long buf) {
+static Long Gets(ULong buf) {
   char str[256];
 
   UByte max = ReadUByteSuper(buf);
@@ -1013,7 +1013,7 @@ static Long fgetsFromOnmemory(FILEINFO* finfop, ULong adr) {
  　機能：DOSCALL FGETSを実行する
  戻り値：エラーコード
  */
-static Long Fgets(Long adr, short hdl) {
+static Long Fgets(ULong adr, short hdl) {
   char buf[257] = {0};
   size_t len;
 
@@ -1355,7 +1355,7 @@ static Long Nfiles(Long buf) {
    戻り値：
      エラーコード
  */
-static Long Namests(Long name, Long buf) {
+static Long Namests(ULong name, ULong buf) {
   char nbuf[256];
   int wild = 0;
   const char* name_ptr = GetStringSuper(name);
@@ -1735,9 +1735,9 @@ static Long Intvcs(UWord intno, Long adr) {
  　機能：DOSCALL ASSIGNを実行する
  戻り値：エラーコード他
  */
-static Long Assign(short mode, Long stack_adr) {
-  Long drv = mem_get(stack_adr, S_LONG);
-  Long buf = mem_get(stack_adr + 4, S_LONG);
+static Long Assign(short mode, ULong stack_adr) {
+  ULong drv = mem_get(stack_adr, S_LONG);
+  ULong buf = mem_get(stack_adr + 4, S_LONG);
 
   if (mode == 0) {
     const char* drv_ptr = GetStringSuper(drv);
@@ -1858,9 +1858,9 @@ static Long Exec01(ULong nm, Long cmd, Long env, int md) {
     fclose(fp);
     return DOSE_NOMEM;  // メモリが確保できない
   }
-  Long childPsp = child.address - SIZEOF_MEMBLK;
+  ULong childPsp = (ULong)child.address - SIZEOF_MEMBLK;
 
-  Long end_adr = mem_get(childPsp + MEMBLK_END, S_LONG);
+  ULong end_adr = (ULong)mem_get(childPsp + MEMBLK_END, S_LONG);
   Long prog_size = 0;
   Long prog_size2 = end_adr;
   const Long entryAddress = prog_read(fp, fname, childPsp + SIZEOF_PSP,
@@ -1874,24 +1874,24 @@ static Long Exec01(ULong nm, Long cmd, Long env, int md) {
       (env == 0) ? mem_get(psp[nest_cnt] + PSP_ENV_PTR, S_LONG) : env;
 
   const ProgramSpec progSpec = {prog_size2, prog_size - prog_size2};
-  BuildPsp(childPsp, envptr, cmd, sr, parentPsp, &progSpec, &hpn);
+  BuildPsp(childPsp, envptr, cmd, mpuregs.sr, parentPsp, &progSpec, &hpn);
 
-  nest_pc[nest_cnt] = pc;
-  nest_sp[nest_cnt] = ra[7];
-  ra[0] = childPsp;
-  ra[1] = childPsp + SIZEOF_PSP + prog_size;
-  ra[2] = cmd;
-  ra[3] = envptr;
-  ra[4] = entryAddress;
+  nest_pc[nest_cnt] = mpuregs.pc;
+  nest_sp[nest_cnt] = mpuregs.ra[7];
+  mpuregs.ra[0] = childPsp;
+  mpuregs.ra[1] = childPsp + SIZEOF_PSP + prog_size;
+  mpuregs.ra[2] = cmd;
+  mpuregs.ra[3] = envptr;
+  mpuregs.ra[4] = entryAddress;
   nest_cnt++;
   psp[nest_cnt] = childPsp;
 
   if (md == 0) {
-    pc = ra[4];
-    return rd[0];
+    mpuregs.pc = mpuregs.ra[4];
+    return mpuregs.rd[0];
   }
   nest_cnt--;
-  return ra[4];
+  return mpuregs.ra[4];
 }
 
 /*
@@ -1952,10 +1952,10 @@ static Long Exec3(ULong nm, Long adr1, Long adr2) {
  戻り値：エラーコード等
  */
 static void Exec4(Long adr) {
-  nest_pc[nest_cnt] = pc;
-  nest_sp[nest_cnt] = ra[7];
+  nest_pc[nest_cnt] = mpuregs.pc;
+  nest_sp[nest_cnt] = mpuregs.ra[7];
   nest_cnt++;
-  pc = adr;
+  mpuregs.pc = adr;
 }
 
 /*

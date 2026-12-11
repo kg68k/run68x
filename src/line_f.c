@@ -32,31 +32,31 @@
 #include "operate.h"
 #include "run68.h"
 
-#define CCR_N_C_ON() (sr |= (CCR_N | CCR_C))
-#define CCR_N_C_OFF() (sr &= ~(CCR_N | CCR_C))
-#define CCR_V_C_ON() (sr |= (CCR_V | CCR_C))
-#define CCR_Z_C_ON() (sr |= (CCR_Z | CCR_C))
+#define CCR_N_C_ON() (mpuregs.sr |= (CCR_N | CCR_C))
+#define CCR_N_C_OFF() (mpuregs.sr &= ~(CCR_N | CCR_C))
+#define CCR_V_C_ON() (mpuregs.sr |= (CCR_V | CCR_C))
+#define CCR_Z_C_ON() (mpuregs.sr |= (CCR_Z | CCR_C))
 
 /*
  　機能：倍精度浮動小数点数をレジスタ2つに移動する
  戻り値：なし
 */
-static void From_dbl(DBL *p, int reg) {
-  rd[reg] = (p->c[7] << 24);
-  rd[reg] |= (p->c[6] << 16);
-  rd[reg] |= (p->c[5] << 8);
-  rd[reg] |= p->c[4];
-  rd[reg + 1] = (p->c[3] << 24);
-  rd[reg + 1] |= (p->c[2] << 16);
-  rd[reg + 1] |= (p->c[1] << 8);
-  rd[reg + 1] |= p->c[0];
+static void From_dbl(DBL* p, int reg) {
+  mpuregs.rd[reg] = (p->c[7] << 24);
+  mpuregs.rd[reg] |= (p->c[6] << 16);
+  mpuregs.rd[reg] |= (p->c[5] << 8);
+  mpuregs.rd[reg] |= p->c[4];
+  mpuregs.rd[reg + 1] = (p->c[3] << 24);
+  mpuregs.rd[reg + 1] |= (p->c[2] << 16);
+  mpuregs.rd[reg + 1] |= (p->c[1] << 8);
+  mpuregs.rd[reg + 1] |= p->c[0];
 }
 
 /*
  　機能：4バイト整数2つに入った倍精度浮動小数点数をエンディアン変換する
  戻り値：なし
 */
-static void To_dbl(DBL *dbl, Long d0, Long d1) {
+static void To_dbl(DBL* dbl, Long d0, Long d1) {
 #ifdef __BIG_ENDIAN__
   dbl->l[0] = d0;
   dbl->l[1] = d1;
@@ -191,7 +191,7 @@ static void Ftod(Long d0) {
  　機能：数字文字列の数字以外の部分までの長さを求める
  戻り値：長さ
 */
-static int Strl(char *p, int base) {
+static int Strl(char* p, int base) {
   int l;
 
   for (l = 0; p[l] == ' '; l++) {
@@ -231,7 +231,7 @@ static int Strl(char *p, int base) {
  戻り値：変換された整数
 */
 static Long Stol(Long adr) {
-  char *p = GetStringSuper(adr);
+  char* p = GetStringSuper(adr);
 
   errno = 0;
   Long ret = strtol(p, NULL, 10);
@@ -241,7 +241,7 @@ static Long Stol(Long adr) {
       CCR_V_OFF();
     } else {
       CCR_C_OFF();
-      ra[0] += Strl(p, 10);
+      mpuregs.ra[0] += Strl(p, 10);
     }
   } else {
     if (errno == ERANGE) {
@@ -249,7 +249,7 @@ static Long Stol(Long adr) {
       CCR_N_OFF();
     } else {
       CCR_C_OFF();
-      ra[0] += Strl(p, 10);
+      mpuregs.ra[0] += Strl(p, 10);
     }
   }
   return (ret);
@@ -260,7 +260,7 @@ static Long Stol(Long adr) {
  戻り値：なし
 */
 static void Stod(Long adr) {
-  char *p = GetStringSuper(adr);
+  char* p = GetStringSuper(adr);
 
   errno = 0;
   DBL ret = {.dbl = atof(p)};
@@ -269,16 +269,16 @@ static void Stod(Long adr) {
     CCR_N_OFF();
   } else {
     CCR_C_OFF();
-    ra[0] += Strl(p, 10);
+    mpuregs.ra[0] += Strl(p, 10);
   }
 
   From_dbl(&ret, 0);
 
   if (ret.dbl == (Long)ret.dbl) {
-    rd[2] |= 0xFFFF;
-    rd[3] = (Long)ret.dbl;
+    mpuregs.rd[2] |= 0xFFFF;
+    mpuregs.rd[3] = (Long)ret.dbl;
   } else {
-    rd[2] &= 0xFFFF0000;
+    mpuregs.rd[2] &= 0xFFFF0000;
   }
 }
 
@@ -303,49 +303,49 @@ static void Dtos(Long d0, Long d1, Long a0) {
   char buf[32];
   snprintf(buf, sizeof(buf), "%.14g", arg1.dbl);
   WriteStringSuper(a0, buf);
-  ra[0] += strlen(buf);
+  mpuregs.ra[0] += strlen(buf);
 }
 
 /*
  　機能：FEFUNC _LTOSを実行する
  戻り値：なし
 */
-static void Ltos(Long num, Long adr) {
+static void Ltos(Long num, ULong adr) {
   char buf[32];
   snprintf(buf, sizeof(buf), "%d", num);
   WriteStringSuper(adr, buf);
-  ra[0] += strlen(buf);
+  mpuregs.ra[0] += strlen(buf);
 }
 
 /*
  　機能：FEFUNC _HTOSを実行する
  戻り値：なし
 */
-static void Htos(Long num, Long adr) {
+static void Htos(Long num, ULong adr) {
   char buf[32];
   snprintf(buf, sizeof(buf), "%X", num);
   WriteStringSuper(adr, buf);
-  ra[0] += strlen(buf);
+  mpuregs.ra[0] += strlen(buf);
 }
 
 /*
  　機能：FEFUNC _OTOSを実行する
  戻り値：なし
 */
-static void Otos(Long num, Long adr) {
+static void Otos(Long num, ULong adr) {
   char buf[32];
   snprintf(buf, sizeof(buf), "%o", num);
   WriteStringSuper(adr, buf);
-  ra[0] += strlen(buf);
+  mpuregs.ra[0] += strlen(buf);
 }
 
 /*
  　機能：FEFUNC _BTOSを実行する
  戻り値：なし
 */
-static void Btos(Long num, Long adr) {
+static void Btos(Long num, ULong adr) {
   char buf[48] = {0};
-  char *p = buf;
+  char* p = buf;
 
   if (num == 0) {
     *p++ = '0';
@@ -361,16 +361,16 @@ static void Btos(Long num, Long adr) {
   *p = '\0';
 
   WriteStringSuper(adr, buf);
-  ra[0] += strlen(buf);
+  mpuregs.ra[0] += strlen(buf);
 }
 
 /*
  　機能：FEFUNC _VALを実行する
  戻り値：なし
 */
-static void Val(Long str) {
+static void Val(ULong str) {
   DBL ret = {0.0};
-  char *p = GetStringSuper(str);
+  char* p = GetStringSuper(str);
   int base = 10;
 
   if (p[0] == '&') {
@@ -403,15 +403,15 @@ static void Val(Long str) {
       return;
     }
   }
-  ra[0] += Strl((base == 10) ? p : p + 2, base);
+  mpuregs.ra[0] += Strl((base == 10) ? p : p + 2, base);
 
   From_dbl(&ret, 0);
 
   if (base == 10 && ret.dbl == (Long)ret.dbl) {
-    rd[2] |= 0xFFFF;
-    rd[3] = (Long)ret.dbl;
+    mpuregs.rd[2] |= 0xFFFF;
+    mpuregs.rd[3] = (Long)ret.dbl;
   } else {
-    rd[2] &= 0xFFFF0000;
+    mpuregs.rd[2] &= 0xFFFF0000;
   }
   CCR_C_OFF();
 }
@@ -420,21 +420,21 @@ static void Val(Long str) {
  　機能：FEFUNC _IUSINGを実行する
  戻り値：なし
 */
-static void Iusing(Long num, Long keta, Long adr) {
+static void Iusing(Long num, Long keta, ULong adr) {
   keta = (ULong)keta % 100;
   if (keta == 0) return;
 
   char buf[256];
   snprintf(buf, sizeof(buf), "%*d", keta, num);
   WriteStringSuper(adr, buf);
-  ra[0] += strlen(buf);
+  mpuregs.ra[0] += strlen(buf);
 }
 
 /*
  　機能：FEFUNC _USINGを実行する(アトリビュート一部未対応)
  戻り値：なし
 */
-static void Using(Long d0, Long d1, Long isz, Long dsz, Long atr, Long a0) {
+static void Using(Long d0, Long d1, Long isz, Long dsz, Long atr, ULong a0) {
   DBL arg1;
   To_dbl(&arg1, d0, d1);
 
@@ -452,7 +452,7 @@ static void Using(Long d0, Long d1, Long isz, Long dsz, Long atr, Long a0) {
 
   char buf[384], str[384];
   snprintf(buf, 256, "%*.*f", isz, dsz, arg1.dbl);
-  char *p = buf;
+  char* p = buf;
 
   /* bit5or6が立っていたら'-'を取る */
   if ((atr & 0x60) != 0 && arg1.dbl < 0) {
@@ -460,7 +460,7 @@ static void Using(Long d0, Long d1, Long isz, Long dsz, Long atr, Long a0) {
       strcpy(str, p + 1);
       strcpy(p, str);
     } else {
-      char *p2 = p;
+      char* p2 = p;
       while (*p2 == ' ') p2++;
       if (*p2 == '-') /* 念のため */
         *p2 = ' ';
@@ -469,7 +469,7 @@ static void Using(Long d0, Long d1, Long isz, Long dsz, Long atr, Long a0) {
 
   /* '\'を先頭に付加 */
   if ((atr & 0x02) != 0) {
-    char *p2 = p;
+    char* p2 = p;
     str[0] = '\0';
     while (*p2 == ' ') {
       if (p2 != p) strcat(str, " ");
@@ -509,7 +509,7 @@ static void Using(Long d0, Long d1, Long isz, Long dsz, Long atr, Long a0) {
   }
 
   WriteStringSuper(a0, buf);
-  ra[0] += strlen(buf);
+  mpuregs.ra[0] += strlen(buf);
 }
 
 /*
@@ -871,7 +871,7 @@ static Long Fdiv(Long d0, Long d1) {
  　機能：FEFUNC _CLMULを実行する(エラーは未サポート)
  戻り値：なし
 */
-static void Clmul(Long adr) {
+static void Clmul(ULong adr) {
   Long a;
   Long b;
 
@@ -888,7 +888,7 @@ static void Clmul(Long adr) {
  　機能：FEFUNC _CLDIVを実行する
  戻り値：なし
 */
-static void Cldiv(Long adr) {
+static void Cldiv(ULong adr) {
   Long a;
   Long b;
 
@@ -910,7 +910,7 @@ static void Cldiv(Long adr) {
  　機能：FEFUNC _CLMODを実行する
  戻り値：なし
 */
-static void Clmod(Long adr) {
+static void Clmod(ULong adr) {
   Long a;
   Long b;
 
@@ -993,24 +993,24 @@ static void Cumod(ULong adr) {
  　機能：FEFUNC _CLTODを実行する
  戻り値：なし
 */
-static void Cltod(Long adr) {
+static void Cltod(ULong adr) {
   Long num = mem_get(adr, S_LONG);
   DBL arg1 = {.dbl = num};
 
-  Long d0 = rd[0];
-  Long d1 = rd[1];
+  Long d0 = mpuregs.rd[0];
+  Long d1 = mpuregs.rd[1];
   From_dbl(&arg1, 0);
-  mem_set(adr, rd[0], S_LONG);
-  mem_set(adr + 4, rd[1], S_LONG);
-  rd[0] = d0;
-  rd[1] = d1;
+  mem_set(adr, mpuregs.rd[0], S_LONG);
+  mem_set(adr + 4, mpuregs.rd[1], S_LONG);
+  mpuregs.rd[0] = d0;
+  mpuregs.rd[1] = d1;
 }
 
 /*
  　機能：FEFUNC _CDTOLを実行する(エラーは未サポート)
  戻り値：なし
 */
-static void Cdtol(Long adr) {
+static void Cdtol(ULong adr) {
   DBL arg1;
   Long d0;
   Long d1;
@@ -1028,38 +1028,36 @@ static void Cdtol(Long adr) {
  　機能：FEFUNC _CFTODを実行する
  戻り値：なし
 */
-static void Cftod(Long adr) {
-  Long d0 = mem_get(adr, S_LONG);
-  Long d1;
+static void Cftod(ULong adr) {
+  ULong d0 = mem_get(adr, S_LONG);
+  ULong d1;
 
   FLT fl = LongToFLT(d0);
   DBL db = {.dbl = fl.flt};
 
-  d0 = rd[0];
-  d1 = rd[1];
+  d0 = mpuregs.rd[0];
+  d1 = mpuregs.rd[1];
   From_dbl(&db, 0);
-  mem_set(adr, rd[0], S_LONG);
-  mem_set(adr + 4, rd[1], S_LONG);
-  rd[0] = d0;
-  rd[1] = d1;
+  mem_set(adr, mpuregs.rd[0], S_LONG);
+  mem_set(adr + 4, mpuregs.rd[1], S_LONG);
+  mpuregs.rd[0] = d0;
+  mpuregs.rd[1] = d1;
 }
 
 /*
  　機能：FEFUNC _CDTOFを実行する
  戻り値：なし
 */
-static void Cdtof(Long adr) {
+static void Cdtof(ULong adr) {
   DBL arg;
-  Long d0;
-  Long d1;
 
-  d0 = rd[0];
-  d1 = rd[1];
-  rd[0] = mem_get(adr, S_LONG);
-  rd[1] = mem_get(adr + 4, S_LONG);
+  ULong d0 = mpuregs.rd[0];
+  ULong d1 = mpuregs.rd[1];
+  mpuregs.rd[0] = mem_get(adr, S_LONG);
+  mpuregs.rd[1] = mem_get(adr + 4, S_LONG);
   To_dbl(&arg, d0, d1);
-  rd[0] = d0;
-  rd[1] = d1;
+  mpuregs.rd[0] = d0;
+  mpuregs.rd[1] = d1;
 
   FLT fl = {.flt = (float)arg.dbl};
   CCR_C_OFF();
@@ -1075,22 +1073,20 @@ static void Cdtof(Long adr) {
  　機能：FEFUNC _CDCMPを実行する
  戻り値：なし
 */
-static void Cdcmp(Long adr) {
+static void Cdcmp(ULong adr) {
   DBL arg1;
   DBL arg2;
-  Long d0;
-  Long d1;
 
-  d0 = rd[0];
-  d1 = rd[1];
-  rd[0] = mem_get(adr, S_LONG);
-  rd[1] = mem_get(adr + 4, S_LONG);
+  ULong d0 = mpuregs.rd[0];
+  ULong d1 = mpuregs.rd[1];
+  mpuregs.rd[0] = mem_get(adr, S_LONG);
+  mpuregs.rd[1] = mem_get(adr + 4, S_LONG);
   To_dbl(&arg1, d0, d1);
-  rd[0] = mem_get(adr + 8, S_LONG);
-  rd[1] = mem_get(adr + 12, S_LONG);
+  mpuregs.rd[0] = mem_get(adr + 8, S_LONG);
+  mpuregs.rd[1] = mem_get(adr + 12, S_LONG);
   To_dbl(&arg2, d0, d1);
-  rd[0] = d0;
-  rd[1] = d1;
+  mpuregs.rd[0] = d0;
+  mpuregs.rd[1] = d1;
 
   arg1.dbl = arg1.dbl - arg2.dbl;
 
@@ -1110,7 +1106,7 @@ static void Cdcmp(Long adr) {
  　機能：FEFUNC _CDADDを実行する
  戻り値：なし
 */
-static void Cdadd(Long adr) {
+static void Cdadd(ULong adr) {
   DBL a = {0.0};
   DBL b = {0.0};
   int i;
@@ -1129,7 +1125,7 @@ static void Cdadd(Long adr) {
  　機能：FEFUNC _CDSUBを実行する
  戻り値：なし
 */
-static void Cdsub(Long adr) {
+static void Cdsub(ULong adr) {
   DBL a = {0.0};
   DBL b = {0.0};
   int i;
@@ -1148,7 +1144,7 @@ static void Cdsub(Long adr) {
  　機能：FEFUNC _CDMULを実行する
  戻り値：なし
 */
-static void Cdmul(Long adr) {
+static void Cdmul(ULong adr) {
   DBL a = {0.0};
   DBL b = {0.0};
   int i;
@@ -1167,7 +1163,7 @@ static void Cdmul(Long adr) {
  　機能：FEFUNC _CDDIVを実行する
  戻り値：なし
 */
-static void Cddiv(Long adr) {
+static void Cddiv(ULong adr) {
   DBL a = {0.0};
   DBL b = {0.0};
   int i;
@@ -1212,227 +1208,226 @@ static bool fefunc(UByte code) {
   /* F系列のベクタが書き換えられているかどうか検査 */
   ULong adr = mem_get(VECNO_FLINE * 4, S_LONG);
   if (adr != DefaultExceptionHandler[VECNO_FLINE]) {
-    ra[7] -= 4;
-    mem_set(ra[7], pc - 2, S_LONG);
-    ra[7] -= 2;
-    mem_set(ra[7], sr, S_WORD);
-    pc = adr;
+    mpuregs.ra[7] -= 4;
+    mem_set(mpuregs.ra[7], mpuregs.pc - 2, S_LONG);
+    mpuregs.ra[7] -= 2;
+    mem_set(mpuregs.ra[7], mpuregs.sr, S_WORD);
+    mpuregs.pc = adr;
     return false;
   }
   if (save_s == 0) SR_S_OFF();
 
 #ifdef TRACE
-  printf("trace: FEFUNC   0xFE%02X PC=%06lX\n", code, pc);
+  printf("trace: FEFUNC   0xFE%02X PC=%06lX\n", code, mpuregs.pc);
 #endif
   switch (code) {
     case 0x00:
-      rd[0] = Lmul(rd[0], rd[1]);
+      mpuregs.rd[0] = Lmul(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x01:
-      rd[0] = Ldiv(rd[0], rd[1]);
+      mpuregs.rd[0] = Ldiv(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x02:
-      rd[0] = Lmod(rd[0], rd[1]);
+      mpuregs.rd[0] = Lmod(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x04:
-      rd[0] = Umul((ULong)rd[0], (ULong)rd[1]);
+      mpuregs.rd[0] = Umul((ULong)mpuregs.rd[0], (ULong)mpuregs.rd[1]);
       break;
     case 0x05:
-      rd[0] = Udiv((ULong)rd[0], (ULong)rd[1]);
+      mpuregs.rd[0] = Udiv((ULong)mpuregs.rd[0], (ULong)mpuregs.rd[1]);
       break;
     case 0x06:
-      rd[0] = Umod((ULong)rd[0], (ULong)rd[1]);
+      mpuregs.rd[0] = Umod((ULong)mpuregs.rd[0], (ULong)mpuregs.rd[1]);
       break;
     case 0x08: /* _IMUL */
-      rd[1] = (ULong)rd[0] * (ULong)rd[1];
-      if (rd[1] < 0)
-        rd[0] = -1; /* 本当は上位4バイトが入る */
+      mpuregs.rd[1] = (ULong)mpuregs.rd[0] * (ULong)mpuregs.rd[1];
+      if ((Long)mpuregs.rd[1] < 0)
+        mpuregs.rd[0] = -1; /* 本当は上位4バイトが入る */
       else
-        rd[0] = 0; /* 本当は上位4バイトが入る */
+        mpuregs.rd[0] = 0; /* 本当は上位4バイトが入る */
       break;
     case 0x09: /* _IDIV */ /* unsigned int 除算 d0..d1 d0/d1 */
     {
-      ULong d0;
-      ULong d1;
+      ULong d0 = mpuregs.rd[0];
+      ULong d1 = mpuregs.rd[1];
 
-      d0 = (ULong)rd[0];
-      d1 = (ULong)rd[1];
-
-      rd[0] = Udiv(d0, d1);
-      rd[1] = Umod(d0, d1);
+      mpuregs.rd[0] = Udiv(d0, d1);
+      mpuregs.rd[1] = Umod(d0, d1);
     } break;
     case 0x0C: /* _RANDOMIZE */
-      if (rd[0] >= -32768 && rd[0] <= 32767) srand(rd[0] + 32768);
+      if ((Long)mpuregs.rd[0] >= -32768 && (Long)mpuregs.rd[0] <= 32767)
+        srand(mpuregs.rd[0] + 32768);
       break;
     case 0x0D: /* _SRAND */
-      if (rd[0] >= 0 && rd[0] <= 65535) srand(rd[0]);
+      if (mpuregs.rd[0] <= 65535) srand(mpuregs.rd[0]);
       break;
     case 0x0E: /* _RAND */
-      rd[0] = ((unsigned)(rand()) % 32768);
+      mpuregs.rd[0] = ((unsigned)(rand()) % 32768);
       break;
     case 0x10:
-      rd[0] = Stol(ra[0]);
+      mpuregs.rd[0] = Stol(mpuregs.ra[0]);
       break;
     case 0x11:
-      Ltos(rd[0], ra[0]);
+      Ltos(mpuregs.rd[0], mpuregs.ra[0]);
       break;
     case 0x12:
-      rd[0] = FefuncStoh(&ra[0]);
+      mpuregs.rd[0] = FefuncStoh(&mpuregs.ra[0]);
       break;
     case 0x13:
-      Htos(rd[0], ra[0]);
+      Htos(mpuregs.rd[0], mpuregs.ra[0]);
       break;
     case 0x15:
-      Otos(rd[0], ra[0]);
+      Otos(mpuregs.rd[0], mpuregs.ra[0]);
       break;
     case 0x17:
-      Btos(rd[0], ra[0]);
+      Btos(mpuregs.rd[0], mpuregs.ra[0]);
       break;
     case 0x18:
-      Iusing(rd[0], rd[1], ra[0]);
+      Iusing(mpuregs.rd[0], mpuregs.rd[1], mpuregs.ra[0]);
       break;
     case 0x1A:
-      Ltod(rd[0]);
+      Ltod(mpuregs.rd[0]);
       break;
     case 0x1B:
-      rd[0] = Dtol(rd[0], rd[1]);
+      mpuregs.rd[0] = Dtol(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x1C:
-      rd[0] = Ltof(rd[0]);
+      mpuregs.rd[0] = Ltof(mpuregs.rd[0]);
       break;
     case 0x1D:
-      rd[0] = Ftol(rd[0]);
+      mpuregs.rd[0] = Ftol(mpuregs.rd[0]);
       break;
     case 0x1E:
-      Ftod(rd[0]);
+      Ftod(mpuregs.rd[0]);
       break;
     case 0x20:
-      Val(ra[0]);
+      Val(mpuregs.ra[0]);
       break;
     case 0x21:
-      Using(rd[0], rd[1], rd[2], rd[3], rd[4], ra[0]);
+      Using(mpuregs.rd[0], mpuregs.rd[1], mpuregs.rd[2], mpuregs.rd[3],
+            mpuregs.rd[4], mpuregs.ra[0]);
       break;
     case 0x22:
-      Stod(ra[0]);
+      Stod(mpuregs.ra[0]);
       break;
     case 0x23:
-      Dtos(rd[0], rd[1], ra[0]);
+      Dtos(mpuregs.rd[0], mpuregs.rd[1], mpuregs.ra[0]);
       break;
     case 0x25:
-      FefuncFcvt(&rd[0], &rd[1], rd[2], ra[0]);
+      FefuncFcvt(&mpuregs.rd[0], &mpuregs.rd[1], mpuregs.rd[2], mpuregs.ra[0]);
       break;
     case 0x28:
-      Dtst(rd[0], rd[1]);
+      Dtst(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x29:
-      Dcmp(rd[0], rd[1], rd[2], rd[3]);
+      Dcmp(mpuregs.rd[0], mpuregs.rd[1], mpuregs.rd[2], mpuregs.rd[3]);
       break;
     case 0x2A:
-      Dneg(rd[0], rd[1]);
+      Dneg(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x2B:
-      Dadd(rd[0], rd[1], rd[2], rd[3]);
+      Dadd(mpuregs.rd[0], mpuregs.rd[1], mpuregs.rd[2], mpuregs.rd[3]);
       break;
     case 0x2C:
-      Dsub(rd[0], rd[1], rd[2], rd[3]);
+      Dsub(mpuregs.rd[0], mpuregs.rd[1], mpuregs.rd[2], mpuregs.rd[3]);
       break;
     case 0x2D:
-      Dmul(rd[0], rd[1], rd[2], rd[3]);
+      Dmul(mpuregs.rd[0], mpuregs.rd[1], mpuregs.rd[2], mpuregs.rd[3]);
       break;
     case 0x2E:
-      Ddiv(rd[0], rd[1], rd[2], rd[3]);
+      Ddiv(mpuregs.rd[0], mpuregs.rd[1], mpuregs.rd[2], mpuregs.rd[3]);
       break;
     case 0x2F:
-      Dmod(rd[0], rd[1], rd[2], rd[3]);
+      Dmod(mpuregs.rd[0], mpuregs.rd[1], mpuregs.rd[2], mpuregs.rd[3]);
       break;
     case 0x30:
-      Dabs(rd[0], rd[1]);
+      Dabs(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x33:
-      Dfloor(rd[0], rd[1]);
+      Dfloor(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x36:
-      Sin(rd[0], rd[1]);
+      Sin(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x37:
-      Cos(rd[0], rd[1]);
+      Cos(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x38:
-      Tan(rd[0], rd[1]);
+      Tan(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x39:
-      Atan(rd[0], rd[1]);
+      Atan(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x3A:
-      Log(rd[0], rd[1]);
+      Log(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x3B:
-      Exp(rd[0], rd[1]);
+      Exp(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x3C:
-      Sqr(rd[0], rd[1]);
+      Sqr(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x3F:
-      Pow(rd[0], rd[1], rd[2], rd[3]);
+      Pow(mpuregs.rd[0], mpuregs.rd[1], mpuregs.rd[2], mpuregs.rd[3]);
       break;
     case 0x40: /* _RND */
-      rd[0] = rand() * rand() * 4;
-      rd[1] = rand() * rand() * 4;
+      mpuregs.rd[0] = rand() * rand() * 4;
+      mpuregs.rd[1] = rand() * rand() * 4;
       break;
     case 0x58:
-      Ftst(rd[0]);
+      Ftst(mpuregs.rd[0]);
       break;
     case 0x5D:
-      rd[0] = Fmul(rd[0], rd[1]);
+      mpuregs.rd[0] = Fmul(mpuregs.rd[0], mpuregs.rd[1]);
       break;
     case 0x5E:
-      rd[0] = Fdiv(rd[0], rd[1]);
+      mpuregs.rd[0] = Fdiv(mpuregs.rd[0], mpuregs.rd[1]);
       break;
 
     case 0xE0: /* __CLMUL : signed int 乗算 */
-      Clmul(ra[7]);
+      Clmul(mpuregs.ra[7]);
       break;
     case 0xE1: /* __CLDIV : signed int 除算 */
-      Cldiv(ra[7]);
+      Cldiv(mpuregs.ra[7]);
       break;
     case 0xE2: /* __CLMOD : signed int 除算の剰余 */
-      Clmod(ra[7]);
+      Clmod(mpuregs.ra[7]);
       break;
     case 0xE3: /* __CUMUL : unsigned int 乗算 */
-      Cumul(ra[7]);
+      Cumul(mpuregs.ra[7]);
       break;
     case 0xE4: /* __CUDIV : unsigned int 除算 */
-      Cudiv(ra[7]);
+      Cudiv(mpuregs.ra[7]);
       break;
     case 0xE5: /* __CUMOD : unsigned int 除算の剰余 */
-      Cumod(ra[7]);
+      Cumod(mpuregs.ra[7]);
       break;
     case 0xE6:
-      Cltod(ra[7]);
+      Cltod(mpuregs.ra[7]);
       break;
     case 0xE7:
-      Cdtol(ra[7]);
+      Cdtol(mpuregs.ra[7]);
       break;
     case 0xEA:
-      Cftod(ra[7]);
+      Cftod(mpuregs.ra[7]);
       break;
     case 0xEB:
-      Cdtof(ra[7]);
+      Cdtof(mpuregs.ra[7]);
       break;
     case 0xEC:
-      Cdcmp(ra[7]);
+      Cdcmp(mpuregs.ra[7]);
       break;
     case 0xED:
-      Cdadd(ra[7]);
+      Cdadd(mpuregs.ra[7]);
       break;
     case 0xEE:
-      Cdsub(ra[7]);
+      Cdsub(mpuregs.ra[7]);
       break;
     case 0xEF:
-      Cdmul(ra[7]);
+      Cdmul(mpuregs.ra[7]);
       break;
     case 0xF0:
-      Cddiv(ra[7]);
+      Cddiv(mpuregs.ra[7]);
       break;
     default:
       printf("0x%X\n", code);
@@ -1448,11 +1443,11 @@ static bool fefunc(UByte code) {
  戻り値： true = 実行終了
          false = 実行継続
 */
-bool linef(char *pc_ptr) {
+bool linef(char* pc_ptr) {
   char code;
 
   code = *(pc_ptr++);
-  pc += 2;
+  mpuregs.pc += 2;
 
   /* DOSコールの処理 */
   if (code == (char)0xFF) return (dos_call(*pc_ptr));
@@ -1462,4 +1457,3 @@ bool linef(char *pc_ptr) {
 
   err68a("未定義のＦライン命令を実行しました", __FILE__, __LINE__);
 }
-

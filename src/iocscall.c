@@ -166,18 +166,18 @@ bool iocs_call() {
   int x, y;
   short save_s;
 
-  UByte no = rd[0] & 0xff;
+  UByte no = mpuregs.rd[0] & 0xff;
 
   if (settings.traceFunc) {
-    printf("IOCS(%02X): PC=%06X\n", no, pc);
+    printf("IOCS(%02X): PC=%06X\n", no, mpuregs.pc);
   }
   switch (no) {
     case 0x20: /* B_PUTC */
-      rd[0] = Putc((rd[1] & 0xFFFF));
+      mpuregs.rd[0] = Putc(mpuregs.rd[1] & 0xFFFF);
       break;
     case 0x21: /* B_PRINT */
     {
-      char* p = GetStringSuper(ra[1]);
+      char* p = GetStringSuper(mpuregs.ra[1]);
 #if defined(USE_ICONV)
       // SJIS to UTF-8
       char utf8_buf[8192];
@@ -194,19 +194,19 @@ bool iocs_call() {
 #else
       printf("%s", p);
 #endif
-      ra[1] += strlen(p);
-      rd[0] = get_locate();
+      mpuregs.ra[1] += strlen(p);
+      mpuregs.rd[0] = get_locate();
     } break;
     case 0x22: /* B_COLOR */
-      rd[0] = Color((rd[1] & 0xFFFF));
+      mpuregs.rd[0] = Color(mpuregs.rd[1] & 0xFFFF);
       break;
     case 0x23: /* B_LOCATE */
-      if (rd[1] != -1) {
-        x = (rd[1] & 0xFFFF) + 1;
-        y = (rd[2] & 0xFFFF) + 1;
+      if (mpuregs.rd[1] != (ULong)-1) {
+        x = (mpuregs.rd[1] & 0xFFFF) + 1;
+        y = (mpuregs.rd[2] & 0xFFFF) + 1;
         printf("%c[%d;%dH", 0x1B, y, x);
       }
-      rd[0] = get_locate();
+      mpuregs.rd[0] = get_locate();
       break;
     case 0x24: /* B_DOWN_S */
       printf("%c[s\n%c[u%c[1B", 0x1B, 0x1B, 0x1B);
@@ -218,57 +218,57 @@ bool iocs_call() {
       Putmes();
       break;
     case 0x50:  // _DATEBCD
-      rd[0] = Datebcd(rd[1]);
+      mpuregs.rd[0] = Datebcd(mpuregs.rd[1]);
       break;
     case 0x51:  // _DATESET
-      rd[0] = Dateset(rd[1]);
+      mpuregs.rd[0] = Dateset(mpuregs.rd[1]);
       break;
     case 0x52:  // _TIMEBCD
-      rd[0] = Timebcd(rd[1]);
+      mpuregs.rd[0] = Timebcd(mpuregs.rd[1]);
       break;
     case 0x53:  // _TIMESET
-      rd[0] = Timeset(rd[1]);
+      mpuregs.rd[0] = Timeset(mpuregs.rd[1]);
       break;
     case 0x54: /* DATEGET */
-      rd[0] = Dateget(time);
+      mpuregs.rd[0] = Dateget(time);
       break;
     case 0x55: /* DATEBIN */
-      rd[0] = Datebin(rd[1]);
+      mpuregs.rd[0] = Datebin(mpuregs.rd[1]);
       break;
     case 0x56: /* TIMEGET */
-      rd[0] = Timeget(time);
+      mpuregs.rd[0] = Timeget(time);
       break;
     case 0x57: /* TIMEBIN */
-      rd[0] = Timebin(rd[1]);
+      mpuregs.rd[0] = Timebin(mpuregs.rd[1]);
       break;
     case 0x5A: /* DATEASC */
-      rd[0] = Dateasc(rd[1], ra[1]);
+      mpuregs.rd[0] = Dateasc(mpuregs.rd[1], mpuregs.ra[1]);
       break;
     case 0x5B: /* TIMEASC */
-      rd[0] = Timeasc(rd[1], ra[1]);
+      mpuregs.rd[0] = Timeasc(mpuregs.rd[1], mpuregs.ra[1]);
       break;
     case 0x5C: /* DAYASC */
-      rd[0] = Dayasc(rd[1], ra[1]);
+      mpuregs.rd[0] = Dayasc(mpuregs.rd[1], mpuregs.ra[1]);
       break;
     case 0x6C: /* VDISPST */
       save_s = SR_S_REF();
       SR_S_ON();
-      if (ra[1] == 0) {
+      if (mpuregs.ra[1] == 0) {
         mem_set(0x118, 0, S_LONG);
       } else {
-        rd[0] = mem_get(0x118, S_LONG);
-        if (rd[0] == 0) mem_set(0x118, ra[1], S_LONG);
+        mpuregs.rd[0] = mem_get(0x118, S_LONG);
+        if (mpuregs.rd[0] == 0) mem_set(0x118, mpuregs.ra[1], S_LONG);
       }
       if (save_s == 0) SR_S_OFF();
       break;
     case 0x6D: /* CRTCRAS */
       save_s = SR_S_REF();
       SR_S_ON();
-      if (ra[1] == 0) {
+      if (mpuregs.ra[1] == 0) {
         mem_set(0x138, 0, S_LONG);
       } else {
-        rd[0] = mem_get(0x138, S_LONG);
-        if (rd[0] == 0) mem_set(0x138, ra[1], S_LONG);
+        mpuregs.rd[0] = mem_get(0x138, S_LONG);
+        if (mpuregs.rd[0] == 0) mem_set(0x138, mpuregs.ra[1], S_LONG);
       }
       if (save_s == 0) SR_S_OFF();
       break;
@@ -277,51 +277,51 @@ bool iocs_call() {
     case 0x7F: /* ONTIME */
     {
       RegPair r = IocsOntime();
-      rd[0] = r.r0;
-      rd[1] = r.r1;
+      mpuregs.rd[0] = r.r0;
+      mpuregs.rd[1] = r.r1;
     } break;
     case 0x80: /* B_INTVCS */
-      rd[0] = Intvcs(rd[1], ra[1]);
+      mpuregs.rd[0] = Intvcs(mpuregs.rd[1], mpuregs.ra[1]);
       break;
     case 0x81: /* B_SUPER */
-      if (ra[1] == 0) {
+      if (mpuregs.ra[1] == 0) {
         /* user -> super */
         if (SR_S_REF() != 0) {
-          rd[0] = -1; /* エラー */
+          mpuregs.rd[0] = -1; /* エラー */
         } else {
-          rd[0] = ra[7];
+          mpuregs.rd[0] = mpuregs.ra[7];
           SR_S_ON();
         }
       } else {
         /* super -> user */
-        ra[7] = ra[1];
-        rd[0] = 0;
+        mpuregs.ra[7] = mpuregs.ra[1];
+        mpuregs.rd[0] = 0;
         SR_S_OFF();
       }
       break;
     case 0x82: /* B_BPEEK */
       save_s = SR_S_REF();
       SR_S_ON();
-      SetDreg(0, mem_get(ra[1], S_BYTE), S_BYTE);
+      SetDreg(0, mem_get(mpuregs.ra[1], S_BYTE), S_BYTE);
       if (save_s == 0) SR_S_OFF();
-      ra[1] += 1;
+      mpuregs.ra[1] += 1;
       break;
     case 0x83: /* B_WPEEK */
       save_s = SR_S_REF();
       SR_S_ON();
-      SetDreg(0, mem_get(ra[1], S_WORD), S_WORD);
+      SetDreg(0, mem_get(mpuregs.ra[1], S_WORD), S_WORD);
       if (save_s == 0) SR_S_OFF();
-      ra[1] += 2;
+      mpuregs.ra[1] += 2;
       break;
     case 0x84: /* B_LPEEK */
       save_s = SR_S_REF();
       SR_S_ON();
-      rd[0] = mem_get(ra[1], S_LONG);
+      mpuregs.rd[0] = mem_get(mpuregs.ra[1], S_LONG);
       if (save_s == 0) SR_S_OFF();
-      ra[1] += 4;
+      mpuregs.ra[1] += 4;
       break;
     case 0x8A: /* DMAMOVE */
-      Dmamove(rd[1], rd[2], ra[1], ra[2]);
+      Dmamove(mpuregs.rd[1], mpuregs.rd[2], mpuregs.ra[1], mpuregs.ra[2]);
       break;
     case 0xAE: /* OS_CURON */
       printf("%c[>5l", 0x1B);
@@ -376,21 +376,21 @@ static void Putmes() {
   int keta;
   int len;
 
-  x = (rd[2] & 0xFFFF) + 1;
-  y = (rd[3] & 0xFFFF) + 1;
-  keta = (rd[4] & 0xFFFF) + 1;
+  x = (mpuregs.rd[2] & 0xFFFF) + 1;
+  y = (mpuregs.rd[3] & 0xFFFF) + 1;
+  keta = (mpuregs.rd[4] & 0xFFFF) + 1;
 
-  char* p = GetStringSuper(ra[1]);
+  char* p = GetStringSuper(mpuregs.ra[1]);
   len = strlen(p);
   if (keta > 96) keta = 96;
   memcpy(temp, p, keta);
   temp[keta] = '\0';
 
   printf("%c[%d;%dH", 0x1B, y, x);
-  text_color((rd[1] & 0xFF));
+  text_color(mpuregs.rd[1] & 0xFF);
   printf("%s", temp);
 
-  ra[1] += len;
+  mpuregs.ra[1] += len;
 }
 
 /*
@@ -447,7 +447,7 @@ static Long Dateasc(Long data, Long adr) {
   char buf[16];
   snprintf(buf, sizeof(buf), fmt, yearLen, year, sep, month, sep, day);
   WriteStringSuper(adr, buf);
-  ra[1] += strlen(buf);
+  mpuregs.ra[1] += strlen(buf);
 
   return 0;
 }
@@ -467,7 +467,7 @@ static Long Timeasc(Long data, Long adr) {
   char buf[16];
   snprintf(buf, sizeof(buf), "%02d:%02d:%02d", hh, mm, ss);
   WriteStringSuper(adr, buf);
-  ra[1] += strlen(buf);
+  mpuregs.ra[1] += strlen(buf);
 
   return 0;
 }
@@ -491,7 +491,7 @@ static Long Dayasc(Long data, Long adr) {
   };
 
   WriteStringSuper(adr, days[data & 7]);
-  ra[1] += 2;
+  mpuregs.ra[1] += 2;
   return 0;
 }
 

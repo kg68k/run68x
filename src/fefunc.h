@@ -1,5 +1,5 @@
 // run68x - Human68k CUI Emulator based on run68
-// Copyright (C) 2023 TcbnErik
+// Copyright (C) 2026 TcbnErik
 //
 // This program is free software; you can redistribute it and /or modify
 // it under the terms of the GNU General Public License as published by
@@ -20,7 +20,7 @@
 
 #include "m68k.h"
 
-ULong FefuncStoh(Long *pA0);
-void FefuncFcvt(Long *pD0, Long *pD1, ULong ndigit, ULong adr);
+ULong FefuncStoh(ULong* pA0);
+void FefuncFcvt(ULong* pD0, ULong* pD1, ULong ndigit, ULong adr);
 
 #endif

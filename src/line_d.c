@@ -28,9 +28,8 @@ static bool Adda(char code1, char code2) {
   char mode;
   char src_reg;
   char size;
-  Long src_data;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
   int dst_reg = ((code1 & 0x0E) >> 1);
@@ -43,11 +42,12 @@ static bool Adda(char code1, char code2) {
 
   /* ソースのアドレッシングモードに応じた処理 */
   if (size == S_BYTE) return IllegalInstruction();  // ADDA.B <ea>,Anは不可
-  if (get_data_at_ea(EA_All, mode, src_reg, size, &src_data)) return true;
 
+  ULong src_data;
+  if (get_data_at_ea(EA_All, mode, src_reg, size, &src_data)) return true;
   if (size == S_WORD) src_data = extl((Word)src_data);
 
-  ra[dst_reg] += src_data;
+  mpuregs.ra[dst_reg] += src_data;
 
 #ifdef TRACE
   printf("trace: adda.%c   src=%d PC=%06lX\n", size_char[size], src_data,
@@ -63,7 +63,7 @@ static bool AddxMem(char code1, char code2) {
   int dst_reg = ((code1 & 0x0E) >> 1);
   char size = ((code2 >> 6) & 0x03);
 
-  Long src_data, dst_data;
+  ULong src_data, dst_data;
   if (get_data_at_ea(EA_All, EA_AIPD, src_reg, size, &src_data) ||
       get_data_at_ea(EA_All, EA_AIPD, dst_reg, size, &dst_data)) {
     return true;
@@ -84,11 +84,11 @@ static bool Addx(char code1, char code2) {
   int dst_reg = ((code1 & 0x0E) >> 1);
   char size = ((code2 >> 6) & 0x03);
 
-  Long src_data = rd[src_reg];
-  Long dst_data = rd[dst_reg];
+  ULong src_data = mpuregs.rd[src_reg];
+  ULong dst_data = mpuregs.rd[dst_reg];
 
   bool save_z = CCR_Z_REF() != 0 ? true : false;
-  Long result = dst_data + src_data + (CCR_X_REF() ? 1 : 0);
+  ULong result = dst_data + src_data + (CCR_X_REF() ? 1 : 0);
   SetDreg(dst_reg, result, size);
   add_conditions(src_data, dst_data, result, size, save_z);
 
@@ -101,19 +101,13 @@ static bool Addx(char code1, char code2) {
          false = 実行継続
 */
 static bool Add1(char code1, char code2) {
-  char size;
-  char mode;
-  char src_reg;
-  char dst_reg;
   int work_mode;
-  Long src_data;
-  Long dest_data;
+  char mode = ((code2 & 0x38) >> 3);
+  char src_reg = ((code1 & 0x0E) >> 1);
+  char dst_reg = (code2 & 0x07);
+  char size = ((code2 >> 6) & 0x03);
 
-  mode = ((code2 & 0x38) >> 3);
-  src_reg = ((code1 & 0x0E) >> 1);
-  dst_reg = (code2 & 0x07);
-  size = ((code2 >> 6) & 0x03);
-
+  ULong src_data;
   if (get_data_at_ea(EA_All, EA_DD, src_reg, size, &src_data)) {
     return true;
   }
@@ -125,6 +119,7 @@ static bool Add1(char code1, char code2) {
     work_mode = mode;
   }
 
+  ULong dest_data;
   if (get_data_at_ea_noinc(EA_VariableMemory, work_mode, dst_reg, size,
                            &dest_data)) {
     return true;
@@ -156,24 +151,21 @@ static bool Add1(char code1, char code2) {
          false = 実行継続
 */
 static bool Add2(char code1, char code2) {
-  char size;
-  char mode;
-  char src_reg;
-  Long src_data;
-  Long dest_data;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
-  mode = ((code2 & 0x38) >> 3);
-  src_reg = (code2 & 0x07);
+  char mode = ((code2 & 0x38) >> 3);
+  char src_reg = (code2 & 0x07);
   int dst_reg = ((code1 & 0x0E) >> 1);
-  size = ((code2 >> 6) & 0x03);
+  char size = ((code2 >> 6) & 0x03);
 
   if (mode == EA_AD && size == S_BYTE)
     return IllegalInstruction();  // ADD.b An,Dnは不可
+  ULong src_data;
   if (get_data_at_ea(EA_All, mode, src_reg, size, &src_data)) return true;
 
+  ULong dest_data;
   if (get_data_at_ea(EA_All, EA_DD, dst_reg, size, &dest_data)) {
     return true;
   }
@@ -181,7 +173,7 @@ static bool Add2(char code1, char code2) {
   SetDreg(dst_reg, dest_data + src_data, size);
 
   /* フラグの変化 */
-  add_conditions(src_data, dest_data, rd[dst_reg], size, true);
+  add_conditions(src_data, dest_data, mpuregs.rd[dst_reg], size, true);
 
 #ifdef TRACE
   printf("trace: add.%c    src=%d PC=%06lX\n", size_char[size], src_data,
@@ -199,7 +191,7 @@ static bool Add2(char code1, char code2) {
 bool lined(char* pc_ptr) {
   char code1 = *(pc_ptr++);
   char code2 = *pc_ptr;
-  pc += 2;
+  mpuregs.pc += 2;
 
   if ((code2 & 0xC0) == 0xC0) return Adda(code1, code2);
 

@@ -30,33 +30,28 @@
          false = 実行継続
 */
 static bool Cmp(char code1, char code2) {
-  char size;
-  char mode;
-  char src_reg;
-  char dst_reg;
-  Long src_data;
-  Long dest_data;
-
-  size = ((code2 >> 6) & 0x03);
-  mode = ((code2 & 0x38) >> 3);
-  src_reg = (code2 & 0x07);
-  dst_reg = ((code1 & 0x0E) >> 1);
+  char size = ((code2 >> 6) & 0x03);
+  char mode = ((code2 & 0x38) >> 3);
+  char src_reg = (code2 & 0x07);
+  char dst_reg = ((code1 & 0x0E) >> 1);
 
   /* ソースのアドレッシングモードに応じた処理 */
   if (mode == EA_AD && size == S_BYTE)
     return IllegalInstruction();  // CMP.B An,Dnは不可
+  ULong src_data;
   if (get_data_at_ea(EA_All, mode, src_reg, size, &src_data)) return true;
 
   /* ディスティネーションのアドレッシングモードに応じた処理 */
+  ULong dest_data;
   if (get_data_at_ea(EA_All, EA_DD, dst_reg, size, &dest_data)) {
     return true;
   }
 
 #ifdef TEST_CCR
-  short before = sr & 0x1f;
+  short before = mpuregs.sr & 0x1f;
 #endif
 
-  Long result = dest_data - src_data;
+  ULong result = dest_data - src_data;
 
   /* フラグの変化 */
   cmp_conditions(src_data, dest_data, result, size);
@@ -74,18 +69,18 @@ static bool Cmp(char code1, char code2) {
          false = 実行継続
 */
 static bool Cmpa(char code1, char code2) {
-  Long src_data;
   int size = (code1 & 0x01) ? S_LONG : S_WORD;
   int mode = (code2 & 0x38) >> 3;
   int src_reg = (code2 & 0x07);
   int dst_reg = ((code1 & 0x0E) >> 1);
 
   /* ソースのアドレッシングモードに応じた処理 */
+  ULong src_data;
   if (get_data_at_ea(EA_All, mode, src_reg, size, &src_data)) return true;
   if (size == S_WORD) src_data = extl(src_data);
 
   /* フラグの変化 */
-  ULong old = ra[dst_reg];
+  ULong old = mpuregs.ra[dst_reg];
   ULong ans = old - (ULong)src_data;
   cmp_conditions(src_data, old, ans, S_LONG);
 
@@ -98,27 +93,23 @@ static bool Cmpa(char code1, char code2) {
          false = 実行継続
 */
 static bool Cmpm(char code1, char code2) {
-  char size;
-  char src_reg;
-  char dst_reg;
-  Long src_data;
-  Long dest_data;
-
-  size = ((code2 >> 6) & 0x03);
-  src_reg = (code2 & 0x07);
-  dst_reg = ((code1 & 0x0E) >> 1);
+  char size = ((code2 >> 6) & 0x03);
+  char src_reg = (code2 & 0x07);
+  char dst_reg = ((code1 & 0x0E) >> 1);
 
   /* ソースのアドレッシングモードに応じた処理 */
+  ULong src_data;
   if (get_data_at_ea(EA_All, EA_AIPI, src_reg, size, &src_data)) {
     return true;
   }
 
   /* ディスティネーションのアドレッシングモードに応じた処理 */
+  ULong dest_data;
   if (get_data_at_ea(EA_All, EA_AIPI, dst_reg, size, &dest_data)) {
     return true;
   }
 
-  Long result = dest_data - src_data;
+  ULong result = dest_data - src_data;
 
   /* フラグの変化 */
   cmp_conditions(src_data, dest_data, result, size);
@@ -132,23 +123,18 @@ static bool Cmpm(char code1, char code2) {
          false = 実行継続
 */
 static bool Eor(char code1, char code2) {
-  char size;
-  char mode;
-  char src_reg;
-  char dst_reg;
-  Long data;
-  Long src_data;
   int work_mode;
 #ifdef TRACE
-  Long save_pc = pc;
+  ULong save_pc = mpuregs.pc;
 #endif
 
-  size = ((code2 >> 6) & 0x03);
-  mode = ((code2 & 0x38) >> 3);
-  src_reg = ((code1 & 0x0E) >> 1);
-  dst_reg = (code2 & 0x07);
+  char size = ((code2 >> 6) & 0x03);
+  char mode = ((code2 & 0x38) >> 3);
+  char src_reg = ((code1 & 0x0E) >> 1);
+  char dst_reg = (code2 & 0x07);
 
   /* ソースのアドレッシングモードに応じた処理 */
+  ULong src_data;
   if (get_data_at_ea(EA_All, EA_DD, src_reg, size, &src_data)) {
     return true;
   }
@@ -160,6 +146,7 @@ static bool Eor(char code1, char code2) {
     work_mode = mode;
   }
 
+  ULong data;
   if (get_data_at_ea_noinc(EA_VariableData, work_mode, dst_reg, size, &data)) {
     return true;
   }
@@ -182,8 +169,8 @@ static bool Eor(char code1, char code2) {
   general_conditions(data, size);
 
 #ifdef TRACE
-  printf("trace: eor.%c    src=%d PC=%06lX\n", size_char[size], rd[src_reg],
-         save_pc);
+  printf("trace: eor.%c    src=%d PC=%06lX\n", size_char[size],
+         mpuregs.rd[src_reg], save_pc);
 #endif
 
   return false;
@@ -199,7 +186,7 @@ bool lineb(char* pc_ptr) {
 
   code1 = *(pc_ptr++);
   code2 = *pc_ptr;
-  pc += 2;
+  mpuregs.pc += 2;
 
   if ((code1 & 0x01) == 0x00) {
     if ((code2 & 0xC0) == 0xC0) return (Cmpa(code1, code2));
@@ -212,4 +199,3 @@ bool lineb(char* pc_ptr) {
 
   return (Eor(code1, code2));
 }
-

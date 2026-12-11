@@ -129,28 +129,28 @@
 #define EA_Variable 0x01ff       /* 0000 0001 1111 1111 */
 #define EA_VariableMemory 0x01fc /* 0000 0001 1111 1100 */
 
-#define CCR_X_ON() (sr |= CCR_X)
-#define CCR_X_OFF() (sr &= ~CCR_X)
-#define CCR_X_REF() (sr & CCR_X)
-#define CCR_N_ON() (sr |= CCR_N)
-#define CCR_N_OFF() (sr &= ~CCR_N)
-#define CCR_N_REF() (sr & CCR_N)
-#define CCR_Z_ON() (sr |= CCR_Z)
-#define CCR_Z_OFF() (sr &= ~CCR_Z)
-#define CCR_Z_REF() (sr & CCR_Z)
-#define CCR_V_ON() (sr |= CCR_V)
-#define CCR_V_OFF() (sr &= ~CCR_V)
-#define CCR_V_REF() (sr & CCR_V)
-#define CCR_C_ON() (sr |= CCR_C)
-#define CCR_C_OFF() (sr &= ~CCR_C)
-#define CCR_C_REF() (sr & CCR_C)
-#define SR_S_ON() (sr |= SR_S)
-#define SR_S_OFF() (sr &= ~SR_S)
-#define SR_S_REF() (sr & SR_S)
-#define SR_T_REF() (sr & SR_T1)
+#define CCR_X_ON() (mpuregs.sr |= CCR_X)
+#define CCR_X_OFF() (mpuregs.sr &= ~CCR_X)
+#define CCR_X_REF() (mpuregs.sr & CCR_X)
+#define CCR_N_ON() (mpuregs.sr |= CCR_N)
+#define CCR_N_OFF() (mpuregs.sr &= ~CCR_N)
+#define CCR_N_REF() (mpuregs.sr & CCR_N)
+#define CCR_Z_ON() (mpuregs.sr |= CCR_Z)
+#define CCR_Z_OFF() (mpuregs.sr &= ~CCR_Z)
+#define CCR_Z_REF() (mpuregs.sr & CCR_Z)
+#define CCR_V_ON() (mpuregs.sr |= CCR_V)
+#define CCR_V_OFF() (mpuregs.sr &= ~CCR_V)
+#define CCR_V_REF() (mpuregs.sr & CCR_V)
+#define CCR_C_ON() (mpuregs.sr |= CCR_C)
+#define CCR_C_OFF() (mpuregs.sr &= ~CCR_C)
+#define CCR_C_REF() (mpuregs.sr & CCR_C)
+#define SR_S_ON() (mpuregs.sr |= SR_S)
+#define SR_S_OFF() (mpuregs.sr &= ~SR_S)
+#define SR_S_REF() (mpuregs.sr & SR_S)
+#define SR_T_REF() (mpuregs.sr & SR_T1)
 
-#define CCR_X_C_ON() (sr |= (CCR_X | CCR_C))
-#define CCR_X_C_OFF() (sr &= ~(CCR_X | CCR_C))
+#define CCR_X_C_ON() (mpuregs.sr |= (CCR_X | CCR_C))
+#define CCR_X_C_OFF() (mpuregs.sr &= ~(CCR_X | CCR_C))
 
 #ifdef _WIN32
 typedef struct {
@@ -191,7 +191,7 @@ typedef struct {
 
 /* デバッグ用に実行した命令の情報を保存しておく構造体 */
 typedef struct {
-  Long pc;
+  ULong pc;
   /* 本当は全レジスタを保存しておきたい。*/
   // オペコードも保存すべき(ただし先頭ワードだけでは不十分)。
   Long rmem;         /* READしたメモリ */
@@ -202,30 +202,34 @@ typedef struct {
 } EXEC_INSTRUCTION_INFO;
 
 /* eaaccess.c */
-bool get_data_at_ea(int AceptAdrMode, int mode, int reg, int size, Long* data);
-bool set_data_at_ea(int AceptAdrMode, int mode, int reg, int size, Long data);
-bool get_ea(Long save_pc, int AceptAdrMode, int mode, int reg, Long* data);
+bool get_data_at_ea(int AceptAdrMode, int mode, int reg, int size, ULong* data);
+bool set_data_at_ea(int AceptAdrMode, int mode, int reg, int size, ULong data);
+bool get_ea(ULong save_pc, int AceptAdrMode, int mode, int reg, ULong* data);
 bool get_data_at_ea_noinc(int AceptAdrMode, int mode, int reg, int size,
-                          Long* data);
+                          ULong* data);
 
 /* run68.c */
+typedef struct {
+  ULong rd[8];  // アドレスレジスタ
+  ULong ra[8];  // データレジスタ
+  ULong usp;    // ユーザースタックポインタ
+  ULong pc;     // プログラムカウンタ
+  UWord sr;     // ステータスレジスタ
+} MpuRegs;
+
 extern ULong DefaultExceptionHandler[256];
 extern EXEC_INSTRUCTION_INFO OP_info;  // 命令実行情報
 extern FILEINFO finfo[FILE_MAX];       // ファイル管理テーブル
 extern Settings settings;
 extern const char size_char[3];
-extern Long ra[8];              // アドレスレジスタ
-extern Long rd[8];              // データレジスタ
-extern Long usp;                // USP
-extern Long pc;                 // プログラムカウンタ
-extern UWord sr;                // ステータスレジスタ
-extern Long superjsr_ret;       // DOSCALL SUPER_JSRの戻りアドレス
-extern Long psp[NEST_MAX];      // PSP
-extern Long nest_pc[NEST_MAX];  // 親プロセスへの戻りアドレスを保存
-extern Long nest_sp[NEST_MAX];  // 親プロセスのスタックポインタを保存
-extern unsigned int nest_cnt;   // 子プロセスを起動するたびに+1
-extern jmp_buf jmp_when_abort;  // アボート処理のためのジャンプバッファ
-extern UWord cwatchpoint;       // 命令ウォッチ
+extern MpuRegs mpuregs;
+extern ULong superjsr_ret;       // DOSCALL SUPER_JSRの戻りアドレス
+extern Long psp[NEST_MAX];       // PSP
+extern ULong nest_pc[NEST_MAX];  // 親プロセスへの戻りアドレスを保存
+extern ULong nest_sp[NEST_MAX];  // 親プロセスのスタックポインタを保存
+extern unsigned int nest_cnt;    // 子プロセスを起動するたびに+1
+extern jmp_buf jmp_when_abort;   // アボート処理のためのジャンプバッファ
+extern UWord cwatchpoint;        // 命令ウォッチ
 
 void print(const char* message);
 void printFmt(const char* fmt, ...) GCC_FORMAT(1, 2);
@@ -252,7 +256,7 @@ bool prog_exec(void);
 bool get_cond(char);
 NORETURN void err68(const char*);
 NORETURN void err68a(const char* mes, char* file, int line);
-NORETURN void err68b(char* mes, Long pc, Long ppc);
+NORETURN void err68b(char* mes, ULong pc, Long ppc);
 bool IllegalInstruction(void);
 void text_color(short);
 Long get_locate(void);
@@ -325,12 +329,12 @@ void check(char* mode, Long src, Long dest, Long result, int size,
 #endif
 
 // dissassemble.c
-char* disassemble(Long addr, Long* next_addr);
+char* disassemble(ULong addr, ULong* next_addr);
 
 // 符号拡張
-static inline Word extw(Byte b) { return (Word)b; }
-static inline Long extbl(Byte b) { return (Long)b; }
-static inline Long extl(Word w) { return (Long)w; }
+static inline UWord extw(Byte b) { return (Word)b; }
+static inline ULong extbl(Byte b) { return (Long)b; }
+static inline ULong extl(Word w) { return (Long)w; }
 
 /*
 ０ライン命令：movep, addi, subi, cmpi, andi, eori, ori, btst, bset, bclr, bchg

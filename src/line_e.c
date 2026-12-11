@@ -31,7 +31,7 @@ static unsigned int getShiftCount(char code1, char code2) {
   if ((code2 & 0x20) == 0) {
     return (n == 0) ? 8 : n;  // 即値 1～8
   }
-  return (unsigned int)rd[n] % 64;  // データレジスタによる指定 0～63
+  return (unsigned int)mpuregs.rd[n] % 64;  // データレジスタによる指定 0～63
 }
 
 /*
@@ -56,7 +56,7 @@ static bool Asl(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  ULong src = rd[reg];
+  ULong src = mpuregs.rd[reg];
   ULong top = (src & mask);
   ULong flag = top;
 
@@ -96,14 +96,9 @@ static bool Asl(char code1, char code2) {
          false = 実行継続
 */
 static bool Asl2(char code2) {
-  char reg;
-  Long src;
-  int mode;
   int work_mode;
-  ULong msb;
-
-  reg = (code2 & 0x07);
-  mode = ((code2 >> 3) & 0x07);
+  char reg = (code2 & 0x07);
+  int mode = ((code2 >> 3) & 0x07);
 
   /* アドレッシングモードがポストインクリメント間接の場合は間接でデータの取得 */
   if (mode == EA_AIPI) {
@@ -111,14 +106,15 @@ static bool Asl2(char code2) {
   } else {
     work_mode = mode;
   }
+  ULong src;
   if (get_data_at_ea_noinc(EA_VariableMemory, work_mode, reg, S_WORD, &src)) {
     return true;
   }
 
   /* シフト前の最上位ビットを保存する */
-  msb = src & 0x8000;
+  ULong msb = src & 0x8000;
 
-  src = ((ULong)src << 1) & 0xffff;
+  src = (src << 1) & 0xffff;
 
   /* アドレッシングモードがプレデクリメント間接の場合は間接でデータの設定 */
   if (mode == EA_AIPD) {
@@ -173,7 +169,7 @@ static bool Asr(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  ULong src = rd[reg] & (mask | (mask - 1));
+  ULong src = mpuregs.rd[reg] & (mask | (mask - 1));
   ULong flag = (src & mask);
 
   CCR_C_OFF();
@@ -211,15 +207,9 @@ static bool Asr(char code1, char code2) {
          false = 実行継続
 */
 static bool Asr2(char code2) {
-  char reg;
-  Long src;
-  int mode;
   int work_mode;
-  int msb;
-  int lsb;
-
-  reg = (code2 & 0x07);
-  mode = ((code2 >> 3) & 0x07);
+  char reg = (code2 & 0x07);
+  int mode = ((code2 >> 3) & 0x07);
 
   /* アドレッシングモードがポストインクリメント間接の場合は間接でデータの取得 */
   if (mode == EA_AIPI) {
@@ -227,17 +217,18 @@ static bool Asr2(char code2) {
   } else {
     work_mode = mode;
   }
+  ULong src;
   if (get_data_at_ea_noinc(EA_VariableMemory, work_mode, reg, S_WORD, &src)) {
     return true;
   }
 
   /* シフト前の最上位ビットを保存する */
-  msb = src & 0x8000;
+  ULong msb = src & 0x8000;
 
   /* シフト前の最下位ビットを保存する */
-  lsb = src & 0x1;
+  ULong lsb = src & 0x1;
 
-  src = ((ULong)src >> 1) | msb;
+  src = (src >> 1) | msb;
 
   /* アドレッシングモードがプレデクリメント間接の場合は間接でデータの設定 */
   if (mode == EA_AIPD) {
@@ -287,7 +278,7 @@ static bool Lsl(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  ULong src = rd[reg];
+  ULong src = mpuregs.rd[reg];
 
   CCR_C_OFF();
   for (; cnt > 0; cnt--) {
@@ -323,14 +314,9 @@ static bool Lsl(char code1, char code2) {
          false = 実行継続
 */
 static bool Lsl2(char code2) {
-  char reg;
-  Long src;
-  int mode;
   int work_mode;
-  int msb;
-
-  reg = (code2 & 0x07);
-  mode = ((code2 >> 3) & 0x07);
+  char reg = (code2 & 0x07);
+  int mode = ((code2 >> 3) & 0x07);
 
   /* アドレッシングモードがポストインクリメント間接の場合は間接でデータの取得 */
   if (mode == EA_AIPI) {
@@ -338,14 +324,15 @@ static bool Lsl2(char code2) {
   } else {
     work_mode = mode;
   }
+  ULong src;
   if (get_data_at_ea_noinc(EA_VariableMemory, work_mode, reg, S_WORD, &src)) {
     return true;
   }
 
   /* シフト前の最上位ビットを保存する */
-  msb = src & 0x8000;
+  ULong msb = src & 0x8000;
 
-  src = ((ULong)src << 1) & 0xffff;
+  src = (src << 1) & 0xffff;
 
   /* アドレッシングモードがプレデクリメント間接の場合は間接でデータの設定 */
   if (mode == EA_AIPD) {
@@ -392,7 +379,7 @@ static bool Lsr(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  ULong src = rd[reg] & (mask | (mask - 1));
+  ULong src = mpuregs.rd[reg] & (mask | (mask - 1));
 
   CCR_C_OFF();
   for (; cnt > 0; cnt--) {
@@ -427,14 +414,9 @@ static bool Lsr(char code1, char code2) {
          false = 実行継続
 */
 static bool Lsr2(char code2) {
-  char reg;
-  Long src;
-  int mode;
   int work_mode;
-  int lsb;
-
-  reg = (code2 & 0x07);
-  mode = ((code2 >> 3) & 0x07);
+  char reg = (code2 & 0x07);
+  int mode = ((code2 >> 3) & 0x07);
 
   /* アドレッシングモードがポストインクリメント間接の場合は間接でデータの取得 */
   if (mode == EA_AIPI) {
@@ -442,14 +424,15 @@ static bool Lsr2(char code2) {
   } else {
     work_mode = mode;
   }
+  ULong src;
   if (get_data_at_ea_noinc(EA_VariableMemory, work_mode, reg, S_WORD, &src)) {
     return true;
   }
 
   /* シフト前の最下位ビットを保存する */
-  lsb = src & 0x1;
+  ULong lsb = src & 0x1;
 
-  src = ((ULong)src >> 1) & 0xffff;
+  src = (src >> 1) & 0xffff;
 
   /* アドレッシングモードがプレデクリメント間接の場合は間接でデータの設定 */
   if (mode == EA_AIPD) {
@@ -496,7 +479,7 @@ static bool Rol(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  ULong src = rd[reg];
+  ULong src = mpuregs.rd[reg];
 
   CCR_C_OFF();
   for (; cnt > 0; cnt--) {
@@ -534,14 +517,9 @@ static bool Rol(char code1, char code2) {
          false = 実行継続
 */
 static bool Rol2(char code2) {
-  char reg;
-  Long src;
-  int mode;
   int work_mode;
-  int msb;
-
-  reg = (code2 & 0x07);
-  mode = ((code2 >> 3) & 0x07);
+  char reg = (code2 & 0x07);
+  int mode = ((code2 >> 3) & 0x07);
 
   /* アドレッシングモードがポストインクリメント間接の場合は間接でデータの取得 */
   if (mode == EA_AIPI) {
@@ -549,14 +527,15 @@ static bool Rol2(char code2) {
   } else {
     work_mode = mode;
   }
+  ULong src;
   if (get_data_at_ea_noinc(EA_VariableMemory, work_mode, reg, S_WORD, &src)) {
     return true;
   }
 
   /* シフト前の最上位ビットを保存する */
-  msb = src & 0x8000;
+  ULong msb = src & 0x8000;
 
-  src = ((ULong)src << 1) & 0xfffe;
+  src = (src << 1) & 0xfffe;
   if (msb) {
     src |= 1;
   }
@@ -607,7 +586,7 @@ static bool Roxl(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  ULong src = rd[reg];
+  ULong src = mpuregs.rd[reg];
 
   if (CCR_X_REF() != 0)
     CCR_C_ON();
@@ -648,14 +627,9 @@ static bool Roxl(char code1, char code2) {
          false = 実行継続
 */
 static bool Roxl2(char code2) {
-  char reg;
-  Long src;
-  int mode;
   int work_mode;
-  int msb;
-
-  reg = (code2 & 0x07);
-  mode = ((code2 >> 3) & 0x07);
+  char reg = (code2 & 0x07);
+  int mode = ((code2 >> 3) & 0x07);
 
   /* アドレッシングモードがポストインクリメント間接の場合は間接でデータの取得 */
   if (mode == EA_AIPI) {
@@ -663,14 +637,15 @@ static bool Roxl2(char code2) {
   } else {
     work_mode = mode;
   }
+  ULong src;
   if (get_data_at_ea_noinc(EA_VariableMemory, work_mode, reg, S_WORD, &src)) {
     return true;
   }
 
   /* シフト前の最上位ビットを保存する */
-  msb = src & 0x8000;
+  ULong msb = src & 0x8000;
 
-  src = ((ULong)src << 1) & 0xfffe;
+  src = (src << 1) & 0xfffe;
   if (CCR_X_REF()) {
     src |= 1;
   }
@@ -727,7 +702,7 @@ static bool Ror(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  ULong src = rd[reg] & (mask | (mask - 1));
+  ULong src = mpuregs.rd[reg] & (mask | (mask - 1));
 
   CCR_C_OFF();
   for (; cnt > 0; cnt--) {
@@ -764,14 +739,9 @@ static bool Ror(char code1, char code2) {
          false = 実行継続
 */
 static bool Ror2(char code2) {
-  char reg;
-  Long src;
-  int mode;
   int work_mode;
-  int lsb;
-
-  reg = (code2 & 0x07);
-  mode = ((code2 >> 3) & 0x07);
+  char reg = (code2 & 0x07);
+  int mode = ((code2 >> 3) & 0x07);
 
   /* アドレッシングモードがポストインクリメント間接の場合は間接でデータの取得 */
   if (mode == EA_AIPI) {
@@ -779,14 +749,15 @@ static bool Ror2(char code2) {
   } else {
     work_mode = mode;
   }
+  ULong src;
   if (get_data_at_ea_noinc(EA_VariableMemory, work_mode, reg, S_WORD, &src)) {
     return true;
   }
 
   /* シフト前の最下位ビットを保存する */
-  lsb = src & 0x1;
+  ULong lsb = src & 0x1;
 
-  src = ((ULong)src >> 1) & 0x7fff;
+  src = (src >> 1) & 0x7fff;
   if (lsb) {
     src |= 0x8000;
   }
@@ -837,7 +808,7 @@ static bool Roxr(char code1, char code2) {
       break;
   }
   int reg = (code2 & 0x07);
-  ULong src = rd[reg] & (mask | (mask - 1));
+  ULong src = mpuregs.rd[reg] & (mask | (mask - 1));
 
   if (CCR_X_REF() != 0)
     CCR_C_ON();
@@ -877,14 +848,9 @@ static bool Roxr(char code1, char code2) {
          false = 実行継続
 */
 static bool Roxr2(char code2) {
-  char reg;
-  Long src;
-  int mode;
   int work_mode;
-  int lsb;
-
-  reg = (code2 & 0x07);
-  mode = ((code2 >> 3) & 0x07);
+  char reg = (code2 & 0x07);
+  int mode = ((code2 >> 3) & 0x07);
 
   /* アドレッシングモードがポストインクリメント間接の場合は間接でデータの取得 */
   if (mode == EA_AIPI) {
@@ -892,14 +858,15 @@ static bool Roxr2(char code2) {
   } else {
     work_mode = mode;
   }
+  ULong src;
   if (get_data_at_ea_noinc(EA_VariableMemory, work_mode, reg, S_WORD, &src)) {
     return true;
   }
 
   /* シフト前の最下位ビットを保存する */
-  lsb = src & 0x1;
+  ULong lsb = src & 0x1;
 
-  src = ((ULong)src >> 1) & 0x7fff;
+  src = (src >> 1) & 0x7fff;
   if (CCR_X_REF()) {
     src |= 0x8000;
   }
@@ -944,7 +911,7 @@ bool linee(char* pc_ptr) {
 
   code1 = *(pc_ptr++);
   code2 = *pc_ptr;
-  pc += 2;
+  mpuregs.pc += 2;
 
   if ((code1 & 0x01) != 0) {
     /* 左 */

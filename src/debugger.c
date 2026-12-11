@@ -160,7 +160,7 @@ RUN68_COMMAND debugger(bool running) {
   RUN68_COMMAND cmd;
 
   if (running) {
-    Long naddr, addr = pc;
+    ULong naddr, addr = mpuregs.pc;
     const char* s = disassemble(addr, &naddr);
     if (addr == naddr) naddr += 2;  // ディスアセンブルできなかった
 
@@ -369,17 +369,17 @@ static void run68_dump(int argc, char** argv) {
 
 static void display_registers() {
   int i;
-  printFmt("D0-D7=%08X", rd[0]);
+  printFmt("D0-D7=%08X", mpuregs.rd[0]);
   for (i = 1; i < 8; i++) {
-    printFmt(",%08X", rd[i]);
+    printFmt(",%08X", mpuregs.rd[i]);
   }
   print("\n");
-  printFmt("A0-A7=%08X", ra[0]);
+  printFmt("A0-A7=%08X", mpuregs.ra[0]);
   for (i = 1; i < 8; i++) {
-    printFmt(",%08X", ra[i]);
+    printFmt(",%08X", mpuregs.ra[i]);
   }
   print("\n");
-  printFmt("  PC=%08X    SR=%04X\n", pc, sr);
+  printFmt("  PC=%08X    SR=%04X\n", mpuregs.pc, mpuregs.sr);
 }
 
 static void set_breakpoint(int argc, char** argv) {
@@ -416,29 +416,26 @@ static void display_history(int argc, char** argv) {
 }
 
 static void display_list(int argc, char** argv) {
-  static Long list_addr = 0;
-  static Long old_pc = 0;
-  Long addr, naddr = 0;
+  static ULong list_addr = 0;
+  static ULong old_pc = 0;
+  ULong addr, naddr = 0;
   int i, n;
 
   n = 10;
   if (old_pc == 0) {
-    old_pc = pc;
-  } else if (old_pc != pc) {
-    old_pc = pc;
+    old_pc = mpuregs.pc;
+  } else if (old_pc != mpuregs.pc) {
+    old_pc = mpuregs.pc;
     list_addr = 0;
   }
-  if (list_addr == 0) {
-    addr = pc;
-  } else {
-    addr = list_addr;
-  }
+  addr = (list_addr == 0) ? mpuregs.pc : list_addr;
+
   if (2 <= argc) {
     if (argc == 2 && determine_string(argv[1]) == 1) {
       n = (sscanf(argv[1], "%d", &n) == 1) ? n : 10;
     } else if (argc >= 2 && determine_string(argv[1]) == 2) {
       addr = (sscanf(&argv[1][1], "%x", &addr) == 1) ? addr
-             : (list_addr == 0)                      ? pc
+             : (list_addr == 0)                      ? mpuregs.pc
                                                      : list_addr;
     }
     if (argc == 3 && determine_string(argv[2]) == 1) {
@@ -498,4 +495,3 @@ static void debuggerError(const char* fmt, ...) {
   vfprintf(stderr, fmt, ap);
   va_end(ap);
 }
-
